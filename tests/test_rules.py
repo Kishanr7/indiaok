@@ -5,10 +5,15 @@ import pytest
 
 from indiaok.eligibility import classify
 from indiaok.models import Job
-from indiaok.skills import extract
+from indiaok.skills import conditions, extract
 from indiaok.titles import Titles
 
 JOB = Job("a", "Example", "Data Engineer", "Remote", "", "https://example.org/a", None, "ashby")
+
+
+def test_working_conditions() -> None:
+    lines = ["Working Hours: U.S. Business Hours", "4+ years of experience as a data engineer"]
+    assert conditions("\n".join(lines)) == lines
 
 
 @pytest.mark.parametrize(

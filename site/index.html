@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IndiaOK — Remote data jobs open to India</title>
+    <meta
+      name="description"
+      content="Free remote data engineering jobs open to applicants in India. See the employer's own eligibility wording and apply directly."
+    />
+    <link rel="icon" href="/src/mark.svg" />
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("theme") || ""
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#jobs">Skip to jobs</a>
+    <header></header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <h1>
+            Remote data jobs you can <span class="phrase">take <em>from India</em></span
+            ><span class="sr">, </span><span class="sub">posted recently and still open</span>
+          </h1>
+          <div class="stats" id="stats" aria-live="polite">Checking the latest update…</div>
+        </div>
+        <img src="/src/ghats.webp" alt="" width="2172" height="724" fetchpriority="high" />
+      </section>
+      <section id="jobs" aria-label="Job index">
+        <form id="filters" role="search">
+          <label class="control search">
+            <span data-icon="search"></span>
+            <input
+              type="search"
+              aria-label="Search by job title, skills or company"
+              name="q"
+              placeholder="Search jobs, skills or companies"
+              maxlength="100"
+              autocomplete="off"
+            />
+          </label>
+          <label class="control">
+            <span data-icon="calendar"></span>
+            <select name="days" aria-label="Posted within">
+              <option value="30" data-compact="30 days">Last 30 days</option>
+              <option value="7" data-compact="7 days">Last 7 days</option>
+              <option value="1" data-compact="24 hours">Last 24 hours</option>
+            </select>
+          </label>
+          <label class="control">
+            <span data-icon="globe"></span>
+            <select name="eligibility" aria-label="Eligibility">
+              <option value="" data-compact="Eligibility">All eligibility</option>
+              <option value="india_ok" data-compact="India">India explicit</option>
+              <option value="region_ok" data-compact="Regional">Wider region</option>
+            </select>
+          </label>
+          <label class="control">
+            <span data-icon="levels"></span>
+            <select name="level" aria-label="Seniority">
+              <option value="">All levels</option>
+              <option value="junior">Junior / Intern</option>
+              <option value="mid">Mid-level</option>
+              <option value="senior">Senior</option>
+              <option value="lead">Lead / Staff</option>
+              <option value="manager">Management</option>
+            </select>
+          </label>
+        </form>
+        <div class="results-head">
+          <div class="row">
+            <h2 id="count" aria-live="polite">Open jobs</h2>
+            <button class="text" id="clear" hidden>Clear filters</button>
+          </div>
+          <div class="row tools">
+            <label class="sort"
+              ><span data-icon="sort"></span>
+              <select name="sort" form="filters" aria-label="Sort jobs">
+                <option value="">Newest first</option>
+                <option value="company">Company A–Z</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+            </label>
+            <button
+              class="icon"
+              id="share"
+              aria-label="Copy filtered view link"
+              title="Copy filtered view link"
+            >
+              <span data-icon="link"></span>
+            </button>
+          </div>
+        </div>
+        <p id="notice" role="status" hidden></p>
+        <div id="results" aria-busy="true"></div>
+        <noscript>Enable JavaScript to load and filter the employer listings.</noscript>
+      </section>
+    </main>
+    <footer></footer>
+    <div id="toast" role="status"></div>
+    <dialog aria-labelledby="modal-title"><div id="panel"></div></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

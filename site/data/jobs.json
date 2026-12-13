@@ -1,0 +1,127 @@
+[
+  {
+    "company": "CXG",
+    "title": "Data Engineer - Web Scraping (3 months contract)",
+    "apply_url": "https://apply.workable.com/j/1082C4E931",
+    "posted_at": "2026-12-09T00:00:00+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "workable",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contract",
+    "deadline": null,
+    "id": "workable:cxg:1082C4E931",
+    "skills": [
+      "Python",
+      "SQL",
+      "Airflow",
+      "dbt",
+      "NoSQL",
+      "Azure",
+      "ETL",
+      "Data modeling",
+      "Data warehousing",
+      "Data pipelines",
+      "Terraform",
+      "Git",
+      "Web scraping"
+    ],
+    "conditions": [
+      "Minimum 2 years of experience in a similar role."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "V4C.ai",
+    "title": "Lead Data Engineer",
+    "apply_url": "https://apply.workable.com/j/43EE584780",
+    "posted_at": "2026-12-08T00:00:00+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "workable",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "",
+    "deadline": null,
+    "id": "workable:v4c:43EE584780",
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "PySpark",
+      "Databricks",
+      "Airflow",
+      "AWS",
+      "Azure",
+      "S3",
+      "Fabric",
+      "ETL",
+      "ELT",
+      "Data governance",
+      "Data pipelines",
+      "Delta Lake",
+      "Git",
+      "CI/CD"
+    ],
+    "conditions": [
+      "Core Technology: 5+ years of hands-on experience in data engineering, specifically with Azure Databricks or AWS Databricks."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Capgemini",
+    "title": "FBS Data Engineer",
+    "apply_url": "https://apply.workable.com/j/A02801F72A",
+    "posted_at": "2026-12-01T00:00:00+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "workable",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Full-time",
+    "deadline": null,
+    "id": "workable:capgemini-insurance:A02801F72A",
+    "skills": [
+      "SQL",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "ETL",
+      "Data modeling",
+      "Data governance",
+      "Data pipelines"
+    ],
+    "conditions": [
+      "4+ years of experience working as a Data Engineer"
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Pavago",
+    "title": "Data Analyst / Data Engineer",
+    "apply_url": "https://apply.workable.com/j/7CFF002769",
+    "posted_at": "2026-11-18T00:00:00+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "workable",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "",
+    "deadline": null,
+    "id": "workable:pavago:7CFF002769",
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "Power BI",
+      "Tableau",
+      "Looker",
+      "Excel",
+      "Data modeling",
+      "Data quality",
+      "Data pipelines"
+    ],
+    "conditions": [
+      "Working Hours: U.S. Business Hours",
+      "2+ years of experience in data analytics, business intelligence, data engineering, or a related role"
+    ],
+    "salary": ""
+  }
+]

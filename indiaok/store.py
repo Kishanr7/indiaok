@@ -7,7 +7,7 @@ from typing import Any
 
 from .eligibility import classify
 from .models import Company, Job
-from .skills import extract
+from .skills import conditions, extract
 from .titles import Titles
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -132,6 +132,7 @@ def export(
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
         job["skills"] = extract(row["title"] + "\n" + row["description"])
+        job["conditions"] = conditions(row["description"])
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
         public.append(job)
     meta = {
