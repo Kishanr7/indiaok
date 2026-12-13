@@ -1,0 +1,10 @@
+<offers>
+  <offer>
+    <id>1</id><title>Data Analyst</title>
+    <remote>true</remote><hybrid>false</hybrid><location>Remote job</location>
+    <description>&lt;p&gt;Build SQL reports.&lt;/p&gt;</description>
+    <careers_url>https://example.recruitee.com/o/1</careers_url>
+    <published_at>2026-12-01 14:00:00 UTC</published_at>
+    <locations><location><country>India</country></location></locations>
+  </offer>
+</offers>

@@ -74,6 +74,7 @@ def test_visibility_and_audit(tmp_path: Path) -> None:
         1,
     )
     assert meta["eligibility"] == {"india_ok": 4, "region_ok": 1, "unclear": 1, "excluded": 1}
+    assert (meta["recent_data_jobs"], meta["recent_excluded"], meta["recent_unclear"]) == (4, 1, 1)
     first, second = json.loads((tmp_path / "jobs.json").read_text())
     assert first["skills"] == ["SQL", "Spark"] and "description" not in first
     assert second["evidence"] == "Remote, APAC"

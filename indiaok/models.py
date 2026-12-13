@@ -2,7 +2,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
-Source = Literal["greenhouse", "lever", "ashby", "workable", "smartrecruiters"]
+Source = Literal[
+    "greenhouse",
+    "lever",
+    "lever_eu",
+    "ashby",
+    "workable",
+    "smartrecruiters",
+    "recruitee",
+    "personio",
+    "pinpoint",
+]
 Eligibility = Literal["india_ok", "region_ok", "unclear", "excluded"]
 
 

@@ -4,10 +4,65 @@ from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 
 import pytest
+from defusedxml.ElementTree import fromstring, parse
 
 from indiaok.eligibility import classify
 from indiaok.models import Company
-from indiaok.sources import ashby, get_json, greenhouse, lever, smartrecruiters, workable
+from indiaok.sources import (
+    ashby,
+    fetch,
+    get_json,
+    greenhouse,
+    lever,
+    personio,
+    pinpoint,
+    recruitee,
+    smartrecruiters,
+    workable,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_lever_eu() -> None:
+    with patch("indiaok.sources.get_json", return_value=sample("lever")) as request:
+        (job,) = fetch(Company("Example", "lever_eu", "example"))
+    request.assert_called_once_with("https://api.eu.lever.co/v0/postings/example?mode=json")
+    assert job.source == "lever_eu"
+
+
+def test_recruitee() -> None:
+    (job,) = recruitee.parse(
+        Company("Example", "recruitee", "example"), parse(FIXTURES / "recruitee.xml").getroot()
+    )
+    assert job.description == "Build SQL reports."
+    assert classify(job) == ("india_ok", "India")
+    assert job.posted_at and job.posted_at.hour == 14
+
+
+def test_personio() -> None:
+    (job,) = personio.parse(
+        Company("Example", "personio", "example"), parse(FIXTURES / "personio.xml").getroot()
+    )
+    assert job.description == "Work in Python."
+    assert classify(job) == ("india_ok", "India Remote")
+    assert job.posted_at and job.posted_at.hour == 16
+
+
+def test_pinpoint_date_from_rss() -> None:
+    company = Company("Example", "pinpoint", "example")
+    data = sample("pinpoint")
+    (job,) = pinpoint.parse(company, data, parse(FIXTURES / "pinpoint.xml").getroot())
+    assert job.posted_at and job.posted_at.date().isoformat() == "2026-11-10"
+    assert classify(job) == ("india_ok", "India")
+    with pytest.raises(ValueError, match="Missing Pinpoint RSS date"):
+        pinpoint.parse(company, data, fromstring("<rss><channel/></rss>"))
+
+
+@pytest.mark.parametrize("adapter", [recruitee, personio])
+def test_xml_error_is_not_an_empty_feed(adapter: object) -> None:
+    with pytest.raises(ValueError):
+        adapter.parse(Company("Example", "personio", "example"), fromstring("<error/>"))
 
 
 def sample(name: str) -> dict:

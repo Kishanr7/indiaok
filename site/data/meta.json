@@ -1,16 +1,19 @@
 {
-  "last_run": "2026-12-13T10:06:37.187291+00:00",
-  "companies_checked": 52,
-  "companies_verified": 52,
+  "last_run": "2026-12-13T10:49:17.403581+00:00",
+  "companies_checked": 100,
+  "companies_verified": 100,
   "failures": [],
-  "jobs_found": 10069,
-  "data_jobs": 165,
+  "jobs_found": 14461,
+  "data_jobs": 524,
+  "recent_data_jobs": 129,
+  "recent_excluded": 105,
+  "recent_unclear": 11,
   "eligibility": {
-    "india_ok": 14,
+    "india_ok": 56,
     "region_ok": 1,
-    "unclear": 9,
-    "excluded": 141
+    "unclear": 35,
+    "excluded": 432
   },
-  "jobs_shown": 4,
+  "jobs_shown": 13,
   "new_today": 0
 }

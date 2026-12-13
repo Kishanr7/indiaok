@@ -58,7 +58,7 @@ def ingest(
                 job.deadline.isoformat() if job.deadline else None,
                 job.employment,
                 job.salary,
-                titles.matches(job.title),
+                titles.matches(job.title, job.description),
                 status,
                 evidence,
                 stamp,
@@ -106,7 +106,7 @@ def export(
     rows = db.execute(
         """
         SELECT * FROM jobs WHERE is_open AND is_data AND last_seen_at=:stamp
-        AND eligibility IN ('india_ok', 'region_ok') AND first_seen_at >= :cutoff
+        AND first_seen_at >= :cutoff
         AND (posted_at IS NULL OR posted_at BETWEEN :cutoff AND :stamp)
         AND (deadline IS NULL OR deadline > :stamp)
         ORDER BY COALESCE(posted_at,first_seen_at) DESC, company, id
@@ -114,7 +114,12 @@ def export(
         {"stamp": stamp, "cutoff": cutoff},
     )
     public = []
+    titles = Titles()
+    recent = Counter()
     for row in rows:
+        recent[row["eligibility"]] += 1
+        if row["eligibility"] not in {"india_ok", "region_ok"}:
+            continue
         job = {
             k: row[k]
             for k in (
@@ -131,6 +136,7 @@ def export(
             )
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
+        job["roles"] = titles.roles(row["title"], row["description"])
         job["skills"] = extract(row["title"] + "\n" + row["description"])
         job["conditions"] = conditions(row["description"])
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
@@ -142,6 +148,9 @@ def export(
         "failures": failures,
         "jobs_found": counts["jobs_found"],
         "data_jobs": counts["data_jobs"],
+        "recent_data_jobs": sum(recent.values()),
+        "recent_excluded": recent.get("excluded", 0),
+        "recent_unclear": recent.get("unclear", 0),
         "eligibility": {k: counts[k] for k in ("india_ok", "region_ok", "unclear", "excluded")},
         "jobs_shown": len(public),
         "new_today": sum(

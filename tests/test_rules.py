@@ -163,14 +163,58 @@ def test_titles(title: str) -> None:
     [
         "Manager of Sales Data Engineering",
         "Metadata Engineer",
-        "BI Analyst",
+        "Sales Analyst",
         "Software Engineer",
         "Petland",
-        "Data Scientist",
+        "Political Scientist",
     ],
 )
 def test_non_data(title: str) -> None:
     assert not Titles().matches(title)
+
+
+@pytest.mark.parametrize(
+    ("title", "roles"),
+    [
+        ("Senior Product Data Analyst", ["analyst"]),
+        ("Data Analyst / Data Engineer", ["engineering", "analyst"]),
+        ("Senior Data Scientist, Credit Risk", ["science"]),
+        ("Lead, Data Science", ["science"]),
+        ("BI Developer", ["bi"]),
+        ("Power BI Developer", ["bi"]),
+        ("PowerBI Developer", ["bi"]),
+        ("BI Full Stack Developer", ["bi"]),
+        ("Azure Data Architect", ["engineering"]),
+        ("Business Intelligence Developer", ["bi"]),
+        ("BI (Business Intelligence) Developer", ["bi"]),
+        ("BI Analyst", ["analyst"]),
+        ("Reporting Analyst", []),
+        ("Business Analyst", []),
+        ("Metadata Analyst", []),
+        ("SME Task Creator – Data, Business & BI Analysts", []),
+        ("Product Manager, Data Platform", []),
+    ],
+)
+def test_role_families(title: str, roles: list[str]) -> None:
+    assert Titles().roles(title) == roles
+
+
+def test_remote_with_hybrid_conflict() -> None:
+    india = replace(JOB, location="India", workplace="remote")
+    for line in ["#LI-HYBRID", "Flexible hours and a hybrid working model."]:
+        assert classify(replace(india, description=line)) == ("excluded", line)
+    text = "This is a hybrid developer/support role. It is 100% remote from India."
+    assert classify(replace(india, description=text)) == (
+        "india_ok",
+        "It is 100% remote from India.",
+    )
+
+
+def test_ambiguous_titles_need_specific_description() -> None:
+    titles = Titles()
+    assert titles.roles("Senior Data Specialist", "Senior Lead Data Engineer") == ["engineering"]
+    assert not titles.matches("Data Specialist", "Enter and audit customer records")
+    assert not titles.matches("Product Owner", "Work with our data engineering team")
 
 
 def test_config(tmp_path: Path) -> None:

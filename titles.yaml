@@ -1,13 +1,53 @@
+# A title can belong to more than one role. Matching ignores case and punctuation.
 include:
-  - data engineer
-  - analytics engineer
-  - data platform
-  - ETL
-  - data infrastructure
-  - big data
-  - BI engineer
+  engineering:
+    - data engineer
+    - analytics engineer
+    - data platform
+    - data infrastructure
+    - data architect
+    - data warehouse engineer
+    - data integration engineer
+    - data pipeline engineer
+    - data warehouse developer
+    - ETL
+    - big data
+  analyst:
+    - data analyst
+    - analyst data analytics
+    - analyst data insights
+    - data insights analyst
+    - data analytics analyst
+    - data quality analyst
+    - BI analyst
+    - business intelligence analyst
+  science:
+    - data scientist
+    - data science
+  bi:
+    - BI developer
+    - BI full stack developer
+    - business intelligence full stack developer
+    - BI engineer
+    - PowerBI developer
+    - PowerBI engineer
+    - business intelligence developer
+    - business intelligence engineer
+    - developer power BI
+    - developer business intelligence
+    - tableau developer
+# These titles need an explicit role in the description, too.
+require_description:
+  - data specialist
+description_roles:
+  engineering: [data engineer, analytics engineer]
+  analyst: [data analyst]
+  science: [data scientist]
+  bi: [BI developer, business intelligence developer]
 exclude:
   - manager of sales data
   - technical recruiter
   - account executive
   - sales representative
+  - SME task creator
+  - product manager

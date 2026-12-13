@@ -47,7 +47,8 @@ BLOCK = re.compile(
     rf"remote (?:in|from|within))\s+(?:(?:candidates?|applicants?|residents?) (?:in|from|of) )?(?:the )?{FOREIGN}\b|"
     rf"\bremote\s*[-,:–—(]\s*{FOREIGN}\b|"
     r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|must (?:work|be) (?:on[- ]?site|in (?:the )?office)|"
-    r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|hybrid work (?:model|schedule))\b",
+    r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|"
+    r"hybrid work(?:ing)? (?:model|schedule|arrangement)|LI[- ](?:HYBRID|ONSITE))\b",
     re.I,
 )
 UNSPECIFIED = re.compile(
@@ -109,6 +110,20 @@ def classify(job: Job) -> tuple[Eligibility, str]:
             return "excluded", _quote(line, match)
         if UNSPECIFIED.search(line) and not (INDIA.search(line) or REGION.search(line)):
             return "unclear", _quote(line)
+        # Prefer a direct sentence tying remote work to India over a bare country field.
+        if (
+            INDIA.search(line)
+            and re.search(
+                r"\b(?:remote(?:ly)?|work from home)\s*(?:[-–—,:(]|\b(?:from|in|within|across)\b)\s*India\b"
+                r"|\bIndia\s*(?:[-–—,:(]|\bis\b)\s*(?:fully )?remote\b",
+                line,
+                re.I,
+            )
+            and not GENERIC.search(line)
+            and not OTHER.search(line)
+        ):
+            direct = _quote(line, INDIA.search(line))
+            remote = True
         if not HIRING.search(line) or GENERIC.search(line):
             continue
         if OTHER.search(line) and not INDIA.search(line):

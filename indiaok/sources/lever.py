@@ -4,6 +4,7 @@ from ..models import Company, Job, timestamp
 from .common import plain
 
 URL = "https://api.lever.co/v0/postings/{}?mode=json"
+EU_URL = "https://api.eu.lever.co/v0/postings/{}?mode=json"
 
 
 def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
@@ -29,7 +30,7 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
                 description="\n".join(filter(None, parts)),
                 apply_url=row.get("applyUrl") or row["hostedUrl"],
                 posted_at=timestamp(row.get("createdAt")),
-                source="lever",
+                source=company.ats,
                 workplace=(row.get("workplaceType") or "").lower(),
                 employment=categories.get("commitment") or "",
                 salary=row.get("salaryDescriptionPlain") or "",

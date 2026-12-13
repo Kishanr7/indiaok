@@ -9,15 +9,21 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from xml.etree.ElementTree import Element
 
 import yaml
+from defusedxml.ElementTree import fromstring
 
 from ..models import Company, Job
-from . import ashby, greenhouse, lever, smartrecruiters, workable
+from . import ashby, greenhouse, lever, personio, pinpoint, recruitee, smartrecruiters, workable
 
 ADAPTERS = {
     "greenhouse": greenhouse,
     "lever": lever,
+    "lever_eu": lever,
+    "recruitee": recruitee,
+    "pinpoint": pinpoint,
+    "personio": personio,
     "ashby": ashby,
     "workable": workable,
     "smartrecruiters": smartrecruiters,
@@ -40,12 +46,12 @@ def companies(path: Path = Path("companies.yaml")) -> list[Company]:
     return boards
 
 
-def get_json(url: str) -> dict[str, Any] | list[dict[str, Any]]:
+def _request(url: str, accept: str) -> bytes:
     request = Request(
         url,
         headers={
             "User-Agent": "IndiaOK/1.0 (public job feed reader)",
-            "Accept": "application/json",
+            "Accept": accept,
         },
     )
     token = os.getenv("SMARTRECRUITERS_API_KEY")
@@ -55,7 +61,7 @@ def get_json(url: str) -> dict[str, Any] | list[dict[str, Any]]:
         delay = 2**attempt
         try:
             with urlopen(request, timeout=20) as response:
-                return json.load(response)
+                return response.read()
         except HTTPError as exc:
             if (exc.code < 500 and exc.code not in {408, 429}) or attempt == 2:
                 raise
@@ -69,17 +75,33 @@ def get_json(url: str) -> dict[str, Any] | list[dict[str, Any]]:
                 if seconds > 60:
                     raise
                 delay = max(delay, seconds)
-        except (OSError, HTTPException, json.JSONDecodeError):
+        except (OSError, HTTPException):
             if attempt == 2:
                 raise
         time.sleep(delay)
     raise RuntimeError("Retries exhausted")
 
 
+def get_json(url: str) -> dict[str, Any] | list[dict[str, Any]]:
+    return json.loads(_request(url, "application/json"))
+
+
+def get_xml(url: str) -> Element:
+    return fromstring(_request(url, "application/xml, text/xml, application/rss+xml"))
+
+
 def fetch(board: Company) -> list[Job]:
     if board.ats == "smartrecruiters":
         return smartrecruiters.fetch(board, get_json)
+    if board.ats == "pinpoint":
+        data = get_json(pinpoint.URL.format(board.slug))
+        time.sleep(0.5)
+        return pinpoint.parse(board, data, get_xml(pinpoint.RSS.format(board.slug)))
+    if board.ats == "lever_eu":
+        return lever.parse(board, get_json(lever.EU_URL.format(board.slug)))
     adapter = ADAPTERS[board.ats]
+    if board.ats in {"personio", "recruitee"}:
+        return adapter.parse(board, get_xml(adapter.URL.format(board.slug)))
     return adapter.parse(board, get_json(adapter.URL.format(board.slug)))
 
 
