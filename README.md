@@ -97,13 +97,30 @@ Choose one or more roles and seniority levels, plus the posting age and eligibil
 
 ## Scheduling
 
-Choose one scheduler for each index. Neither option publishes the site automatically.
+[IndiaOK](https://indiaok.kishanr7.com/) uses Cloudflare Pages for production. GitHub Actions refreshes the listings and publishes the site after the first-time setup below. AWS Lambda is an alternative scheduler for a separate index.
 
 ### GitHub Actions
 
-Enable Actions on the default branch of a public repository. [IndiaOK](.github/workflows/refresh.yml) runs tests and builds on pushes and pull requests. At minutes 13 and 43 of each hour UTC, or on **Run workflow**, it also restores SQLite, fetches listings, caches updated history and saves a static `indiaok-site` artifact for two days. Download it from the run page. The job has read-only repository permissions and leaves the checked-in sample unchanged.
+The [refresh workflow](.github/workflows/refresh.yml) tests and builds on pushes to `main` and on pull requests. At minutes 13 and 43 of each hour UTC, or on **Run workflow**, it also restores the SQLite cache, checks employer feeds, saves history and uploads the `indiaok-site` artifact for two days. The repository token has read-only access. Cache eviction resets first-seen history.
 
-The Actions cache can be evicted, which resets first-seen history. Scheduled jobs may be delayed, and [GitHub disables public schedules after 60 days of inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Use the S3 option when durable state is required.
+Only scheduled or manual runs on `main` in `Kishanr7/indiaok` can publish. If either `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the workflow logs the skip. The tests, cache and artifact still run.
+
+The workflow compares the built `jobs.json` and `unclear.json` with the live feeds. The build exports the hiring-history month shown on each card, keeping exact timestamps in SQLite. Wrangler uploads `dist/` when either list changes, the live `meta.json` reports a `last_run` over three hours old, or any live feed is unavailable or invalid. Otherwise the log says `no change, skipped`. A design-only change can wait until the next qualifying refresh.
+
+[GitHub disables schedules in public repositories after 60 days of inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). If 60 days pass without a commit or other repository activity, re-enable the workflow under **Actions**. Scheduled runs can be delayed.
+
+### First-time Cloudflare setup
+
+1. Sign in with `npx wrangler login` and create the [Direct Upload project](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+
+   ```sh
+   npx wrangler pages project create indiaok --production-branch main
+   ```
+
+2. [Create a Cloudflare API token](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) scoped to the target account with only **Account → Cloudflare Pages → Edit**. Copy the account ID as well.
+3. In GitHub, open **Settings → Secrets and variables → Actions**. Create repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. In Cloudflare, open **Workers & Pages → indiaok → Custom domains** and [add the domain](https://developers.cloudflare.com/pages/configuration/custom-domains/) `indiaok.kishanr7.com`. Follow the DNS prompts.
+5. Once the workflow changes are on `main`, use **Actions → IndiaOK → Run workflow** on `main` for the first publish. Check the deployment log and the [live metadata](https://indiaok.kishanr7.com/data/meta.json).
 
 ### AWS Lambda and EventBridge Scheduler
 
@@ -124,18 +141,6 @@ npm run build
 ```
 
 Lambda restores and saves compressed history under `state/`. Only copy `data/` into the site. The bucket is retained if the stack is deleted. Avoid invoking another refresh while one is running.
-
-## Cloudflare Pages
-
-When ready to publish, use [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) with a fresh build. Extract the latest Actions artifact or run `python -m indiaok.run` and `npm run build` locally. Upload the folder containing `index.html`, `about/`, `assets/` and `data/`.
-
-```sh
-npx wrangler login
-npx wrangler pages project create indiaok
-npx wrangler pages deploy dist --project-name indiaok
-```
-
-Create the project once. Choose an available project name and use it consistently. For an extracted artifact, replace `dist` with the extracted directory. Each new snapshot needs an upload. With Git integration, use the repository root, `npm run build` and `dist`. Git builds use the committed JSON unless your build explicitly refreshes it.
 
 ## License
 

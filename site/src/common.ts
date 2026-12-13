@@ -94,13 +94,12 @@ export function layout() {
   const update = () => {
     const dark = choice === "dark" || (!choice && preference.matches)
     root.dataset.theme = dark ? "dark" : "light"
-    root.style.colorScheme = dark ? "dark" : "light"
     button.innerHTML = icon(dark ? "sun" : "moon")
     button.title = "Switch to " + (dark ? "light" : "dark") + " mode"
     button.setAttribute("aria-label", button.title)
   }
   button.onclick = () => {
-    choice = root.style.colorScheme === "dark" ? "light" : "dark"
+    choice = root.dataset.theme === "dark" ? "light" : "dark"
     persist("theme", choice)
     update()
   }
