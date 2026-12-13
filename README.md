@@ -101,13 +101,13 @@ Choose one or more roles and seniority levels, plus the posting age and eligibil
 
 ### GitHub Actions
 
-The [refresh workflow](.github/workflows/refresh.yml) tests and builds on pushes to `main` and on pull requests. At minutes 13 and 43 of each hour UTC, or on **Run workflow**, it also restores the SQLite cache, checks employer feeds, saves history and uploads the `indiaok-site` artifact for two days. The repository token has read-only access. Cache eviction resets first-seen history.
+The [refresh workflow](.github/workflows/refresh.yml) tests and builds pull requests without refreshing data or deploying. Pushes to `main`, **Run workflow** and scheduled runs at minutes 13 and 43 of each hour UTC also restore the SQLite cache, check employer feeds, save history and upload the `indiaok-site` artifact for two days. Cache eviction resets first-seen history.
 
-Only scheduled or manual runs on `main` in `Kishanr7/indiaok` can publish. If either `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the workflow logs the skip. The tests, cache and artifact still run.
+Only `main` in `Kishanr7/indiaok` can publish. Every successful push build deploys to Cloudflare Pages, including design-only changes. If either `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the workflow logs the skip. The tests, cache and artifact still run.
 
-The workflow compares the built `jobs.json` and `unclear.json` with the live feeds. The build exports the hiring-history month shown on each card, keeping exact timestamps in SQLite. Wrangler uploads `dist/` when either list changes, the live `meta.json` reports a `last_run` over three hours old, or any live feed is unavailable or invalid. Otherwise the log says `no change, skipped`. A design-only change can wait until the next qualifying refresh.
+Scheduled and manual refreshes compare the built `jobs.json` and `unclear.json` with the live feeds. The build exports the hiring-history month shown on each card, keeping exact timestamps in SQLite. Wrangler uploads `dist/` when either list changes, the live `meta.json` reports a `last_run` over three hours old, or any live feed is unavailable or invalid. Otherwise the log says `no change, skipped`.
 
-[GitHub disables schedules in public repositories after 60 days of inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). If 60 days pass without a commit or other repository activity, re-enable the workflow under **Actions**. Scheduled runs can be delayed.
+[GitHub disables public schedules after 60 days of inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Each Monday at 04:28 UTC, a separate job calls the [workflow enable API](https://docs.github.com/en/rest/actions/workflows#enable-a-workflow) to keep the schedule active without commits. Only that job gets `actions: write`. If the workflow is already disabled, re-enable it under **Actions**.
 
 ### First-time Cloudflare setup
 

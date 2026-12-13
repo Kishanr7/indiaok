@@ -5,17 +5,32 @@ on:
   pull_request:
   schedule:
     - cron: "13,43 * * * *"
+    - cron: "28 4 * * 1" # Weekly keep-alive only
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: indiaok-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-  cancel-in-progress: false
-
 jobs:
+  keepalive:
+    if: >-
+      github.event_name == 'schedule' && github.event.schedule == '28 4 * * 1' &&
+      github.repository == 'Kishanr7/indiaok' && !github.event.repository.fork &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the refresh schedule active without commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/enable"
+
   index:
+    if: github.event.schedule != '28 4 * * 1'
+    concurrency:
+      group: indiaok-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,37 +46,37 @@ jobs:
           cache: npm
       - run: make setup test
       - name: Restore SQLite history
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         uses: actions/cache/restore@v5
         with:
           path: indiaok.sqlite3
           key: indiaok-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: indiaok-history-v1-
       - name: Refresh feeds
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         run: python -m indiaok.run
       - name: Save SQLite history
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         uses: actions/cache/save@v5
         with:
           path: indiaok.sqlite3
           key: indiaok-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - run: make build
       - name: Save static snapshot
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: indiaok-site
           path: dist/
           retention-days: 2
           if-no-files-found: error
-      - name: Check whether Cloudflare Pages needs an update
+      - name: Decide whether to deploy to Cloudflare Pages
         id: pages
         if: >-
           github.repository == 'Kishanr7/indiaok' &&
           !github.event.repository.fork &&
           github.ref == 'refs/heads/main' &&
-          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           HAS_CREDENTIALS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
         run: |
@@ -69,7 +84,12 @@ jobs:
             echo "Cloudflare Pages skipped. CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing."
             exit 0
           fi
-          python scripts/check_deploy.py
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "Deploying main without comparing live feeds."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            python scripts/check_deploy.py
+          fi
       - name: Deploy to Cloudflare Pages
         if: steps.pages.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
