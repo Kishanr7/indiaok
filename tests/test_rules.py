@@ -103,6 +103,37 @@ def test_veto_overrides_worldwide_and_india() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "We do not hire in India.",
+        "Not accepting applications from India.",
+        "You must reside in Finland.",
+        "This role is not open to applicants in India.",
+        "No Indian residents.",
+        "We hire anywhere except for India.",
+        "We are unable to hire candidates based in India.",
+        "Restricted to residents of the European Union.",
+        "India-based candidates are not eligible.",
+        "Remote - USA.",
+    ],
+)
+def test_explicit_veto(sentence: str) -> None:
+    job = replace(JOB, location="Remote worldwide", description=sentence)
+    assert classify(job) == ("excluded", sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Remote only in select countries.",
+        "Applicants must reside in one of our payroll locations.",
+    ],
+)
+def test_country_list_missing(sentence: str) -> None:
+    assert classify(replace(JOB, location="Remote worldwide", description=sentence))[0] == "unclear"
+
+
 def test_long_evidence_is_literal() -> None:
     description = "We are hiring " + ("great " * 50) + "candidates based in India."
     status, quote = classify(replace(JOB, description=description))

@@ -26,21 +26,34 @@ FOREIGN = (
     r"Germany|France|Ireland|Spain|Portugal|Poland|Netherlands|Italy|Sweden|Switzerland|"
     r"Romania|Ukraine|Brazil|Mexico|Argentina|Colombia|Chile|Africa|Nigeria|Kenya|"
     r"South Africa|Israel|UAE|Dubai|London|New York|California|Texas|San Francisco|"
-    r"Toronto|Berlin|England|Great Britain|Russia|Turkey|PHL|ANZ|DACH|EEA)"
+    r"Toronto|Berlin|England|Great Britain|Russia|Turkey|PHL|ANZ|DACH|EEA|"
+    r"Finland|Norway|Denmark|Belgium|Austria|Estonia|Latvia|Lithuania|Hungary|"
+    r"Czechia|Czech Republic|Bulgaria|Greece|Croatia|Serbia|Cyprus|Malta|Iceland|"
+    r"Peru|Uruguay|Costa Rica|Egypt|Morocco|Ghana|Saudi Arabia|Qatar|Sri Lanka|Nepal)"
 )
 OTHER = re.compile(rf"\b{FOREIGN}\b", re.I)
 BLOCK = re.compile(
-    r"\b(?:except|exclud(?:es?|ing)|outside(?: of)?|not (?:available |open )?(?:to |in |from )?|"
-    r"cannot (?:hire|work) (?:in|from) )\s*(?:candidates (?:in|from) )?(?:India|APAC)\b|"
-    r"\bIndia (?:is )?(?:excluded|not (?:eligible|supported|allowed))\b|"
+    r"\b(?:except|exclud(?:es?|ing)|outside)\b.{0,55}?\b(?:India|APAC)\b|"
+    r"\b(?:cannot|can['’]t|not|unable to|don['’]t|won['’]t|no longer)\s+"
+    r"(?:(?:currently |presently )?(?:hir|work|accept|open|employ|recruit|consider|"
+    r"available|support|eligible|based|located|reside).{0,65}?|(?:in |from |to )?)"
+    r"\b(?:India|APAC)\b|\bno Indian? (?:residents?|applicants?|candidates?)\b|"
+    r"\bIndia(?:[- ]based candidates|n residents)? (?:is |are )?(?:excluded|not (?:eligible|supported|allowed))\b|"
     rf"\b{FOREIGN}[- ](?:only|based only|residents? only|citizens? only|work authori[sz]ation|citizenship)|"
     rf"\b(?:authori[sz]ed|eligible|authori[sz]ation|right|permission) to work in (?:the )?{FOREIGN}\b|"
     rf"\b(?:only|must|need to|required to|have to|should)\b.{{0,45}}"
     rf"\b(?:in|within|from|of|across) (?:the )?{FOREIGN}\b|"
     rf"\b(?:hiring|open to|restricted to|limited to|reside in|role is based in|can be filled in|"
-    rf"remote (?:in|from|within))\s+(?:candidates? (?:in|from) )?(?:the )?{FOREIGN}\b|"
+    rf"remote (?:in|from|within))\s+(?:(?:candidates?|applicants?|residents?) (?:in|from|of) )?(?:the )?{FOREIGN}\b|"
+    rf"\bremote\s*[-,:–—(]\s*{FOREIGN}\b|"
     r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|must (?:work|be) (?:on[- ]?site|in (?:the )?office)|"
     r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|hybrid work (?:model|schedule))\b",
+    re.I,
+)
+UNSPECIFIED = re.compile(
+    r"\b(?:(?:select(?:ed)?|certain|approved|supported|specific) (?:locations|countries|regions)|"
+    r"must (?:currently )?(?:reside|live|be (?:based|located)) (?:in|within)|"
+    r"restricted to residents of)\b",
     re.I,
 )
 HIRING = re.compile(
@@ -50,7 +63,8 @@ HIRING = re.compile(
     re.I,
 )
 GENERIC = re.compile(
-    r"\b(?:customers?|clients?|offices?|users?|serving|headquartered|team members?|colleagues|global team|global business)\b",
+    r"\b(?:customers?|clients?|offices?|users?|serving|headquartered|team members?|colleagues|"
+    r"global (?:team|business|company|leader|scale)|teams? (?:based )?in|market(?:s)?)\b",
     re.I,
 )
 NEUTRAL = re.compile(
@@ -73,6 +87,8 @@ def classify(job: Job) -> tuple[Eligibility, str]:
     for line in [*locations, job.title]:
         if match := OFFICE.search(line) or BLOCK.search(line):
             return "excluded", _quote(line, match)
+        if UNSPECIFIED.search(line) and not INDIA.search(line):
+            return "unclear", _quote(line)
 
     direct = next((s for s in locations if INDIA.search(s)), None)
     broad = next((s for s in locations if REGION.search(s)), None)
@@ -91,6 +107,8 @@ def classify(job: Job) -> tuple[Eligibility, str]:
             continue
         if match := BLOCK.search(line):
             return "excluded", _quote(line, match)
+        if UNSPECIFIED.search(line) and not (INDIA.search(line) or REGION.search(line)):
+            return "unclear", _quote(line)
         if not HIRING.search(line) or GENERIC.search(line):
             continue
         if OTHER.search(line) and not INDIA.search(line):
@@ -105,7 +123,7 @@ def classify(job: Job) -> tuple[Eligibility, str]:
             remote = True
         if not direct and (match := INDIA.search(line)):
             direct = _quote(line, match)
-        if not broad and (match := REGION.search(line)):
+        if not broad and (match := REGION.search(line)) and match.group().lower() != "global":
             broad = _quote(line, match)
     if remote and direct:
         return "india_ok", _quote(direct, INDIA.search(direct))
