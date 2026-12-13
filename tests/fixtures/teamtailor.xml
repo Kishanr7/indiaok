@@ -1,0 +1,15 @@
+<rss xmlns:tt="https://teamtailor.com/locations" version="2.0">
+  <channel>
+    <title>Example</title>
+    <item>
+      <title>Data Scientist</title><guid>123</guid><remoteStatus>fully</remoteStatus>
+      <description><![CDATA[<p>Build models.</p>]]></description>
+      <pubDate>Tue, 24 Nov 2026 14:29:31 +0000</pubDate>
+      <link>https://example.teamtailor.com/jobs/123</link>
+      <tt:locations>
+        <tt:location><tt:country>United Kingdom</tt:country></tt:location>
+        <tt:location><tt:city>Pune</tt:city><tt:country>India</tt:country></tt:location>
+      </tt:locations>
+    </item>
+  </channel>
+</rss>

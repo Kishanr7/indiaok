@@ -1,0 +1,196 @@
+[
+  {
+    "company": "Okta",
+    "title": "Staff Data Platform Engineer",
+    "apply_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8472498",
+    "posted_at": "2026-12-11T08:38:52+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "greenhouse",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "",
+    "deadline": null,
+    "id": "greenhouse:okta:8472498",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 90,
+      "excluded": 251,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Databricks",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "AWS",
+      "ETL",
+      "Data quality",
+      "Iceberg",
+      "Kubernetes",
+      "Terraform",
+      "CI/CD",
+      "APIs",
+      "Machine learning"
+    ],
+    "conditions": [
+      "8+ years of experience"
+    ],
+    "salary": "",
+    "location": "Bengaluru"
+  },
+  {
+    "company": "Okta",
+    "title": "Principal Data Platform Engineer",
+    "apply_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8469682",
+    "posted_at": "2026-12-09T19:20:36+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "greenhouse",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "",
+    "deadline": null,
+    "id": "greenhouse:okta:8469682",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 90,
+      "excluded": 251,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Databricks",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "AWS",
+      "ETL",
+      "Data quality",
+      "Iceberg",
+      "Kubernetes",
+      "Terraform",
+      "CI/CD",
+      "APIs",
+      "Machine learning"
+    ],
+    "conditions": [
+      "12+ years of experience"
+    ],
+    "salary": "",
+    "location": "Bengaluru"
+  },
+  {
+    "company": "Okta",
+    "title": "Sr Product Analyst - Procure to Pay",
+    "apply_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8420238",
+    "posted_at": "2026-11-30T18:20:52+00:00",
+    "first_seen_at": "2026-12-13T10:06:37.187291+00:00",
+    "source": "greenhouse",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "",
+    "deadline": null,
+    "id": "greenhouse:okta:8420238",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 90,
+      "excluded": 251,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "APIs",
+      "Machine learning"
+    ],
+    "conditions": [
+      "5+ years of dedicated experience in Expense Management Systems Solutioning, Analysis, and Administration (Workday Expense, Navan, SAP Concur, Zip)."
+    ],
+    "salary": "",
+    "location": "Bengaluru"
+  },
+  {
+    "company": "Brillio",
+    "title": "Data Scientist - R01574060",
+    "apply_url": "https://jobs.lever.co/brillio-2/e168008b-a47e-410a-9dad-a11a3d0170ee/apply",
+    "posted_at": "2026-11-24T08:32:38.593000+00:00",
+    "first_seen_at": "2026-12-13T10:49:17.403581+00:00",
+    "source": "lever",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "Employee",
+    "deadline": null,
+    "id": "lever:brillio-2:e168008b-a47e-410a-9dad-a11a3d0170ee",
+    "history": {
+      "india_ok": 3,
+      "region_ok": 0,
+      "unclear": 54,
+      "excluded": 142,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
+    "roles": [
+      "science"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Machine learning",
+      "Go",
+      "Databricks",
+      "NoSQL",
+      "AWS",
+      "Azure",
+      "GCP",
+      "Synapse",
+      "Docker",
+      "Kubernetes",
+      "REST",
+      "APIs"
+    ],
+    "conditions": [],
+    "salary": "",
+    "location": "Bangalore, Karnataka, India"
+  },
+  {
+    "company": "Blink Health",
+    "title": "Senior Data Analyst",
+    "apply_url": "https://job-boards.greenhouse.io/blinkhealth/jobs/8946576002",
+    "posted_at": "2026-11-19T06:26:28+00:00",
+    "first_seen_at": "2026-12-13T10:49:17.403581+00:00",
+    "source": "greenhouse",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "",
+    "deadline": null,
+    "id": "greenhouse:blinkhealth:8946576002",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 26,
+      "excluded": 34,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Tableau",
+      "Python"
+    ],
+    "conditions": [
+      "8+ years of overall experience,"
+    ],
+    "salary": "",
+    "location": "India"
+  }
+]

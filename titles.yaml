@@ -44,6 +44,17 @@ description_roles:
   analyst: [data analyst]
   science: [data scientist]
   bi: [BI developer, business intelligence developer]
+# For adjacent titles, require evidence from every group in the posting.
+contextual:
+  analyst:
+    titles: [product analyst, insights analyst]
+    requires:
+      - [SQL]
+      - [data analytics, business intelligence, cohort analysis, dashboards, Tableau, Looker, Power BI]
+  engineering:
+    titles: [software engineer data]
+    requires:
+      - [data infrastructure, data engineering, data pipelines, data platform]
 exclude:
   - manager of sales data
   - technical recruiter

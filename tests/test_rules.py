@@ -53,6 +53,10 @@ def test_new_role_skills() -> None:
         ("EU residents only", "excluded"),
         ("Remote - EMEA", "excluded"),
         ("Remote - LATAM", "excluded"),
+        ("Remote - SF Bay Area", "excluded"),
+        ("Prague", "excluded"),
+        ("Casablanca", "excluded"),
+        ("Headquarters (Lehi, UT)", "excluded"),
         ("Remote - Australia & New Zealand", "excluded"),
         ("Remote worldwide except India", "excluded"),
         ("Remote APAC (Singapore only)", "excluded"),
@@ -209,6 +213,32 @@ def test_non_data(title: str) -> None:
 )
 def test_role_families(title: str, roles: list[str]) -> None:
     assert Titles().roles(title) == roles
+
+
+def test_foreign_title_when_location_is_missing() -> None:
+    job = replace(JOB, location="", title="Data Architect Mexico", workplace="remote")
+    assert classify(job) == ("excluded", "Data Architect Mexico")
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Type: Full-time, remote", "This is a full-time remote position.", "#LI-Remote"],
+)
+def test_explicit_remote_terms(line: str) -> None:
+    job = replace(JOB, location="India", description=line)
+    assert classify(job) == ("india_ok", "India")
+    assert classify(replace(job, description=line + "\n#LI-HYBRID"))[0] == "excluded"
+    assert classify(replace(job, description="Experience managing remote teams."))[0] == "unclear"
+
+
+def test_adjacent_titles_need_evidence_of_data_work() -> None:
+    titles = Titles()
+    for title in ("Sr. Product Analyst", "GTM Insights Analyst"):
+        assert titles.roles(title, "SQL for dashboards and reporting") == ["analyst"]
+        assert titles.roles(title, "Build dashboards") == []
+        assert titles.roles(title, "Advanced SQL") == []
+    assert titles.roles("Software Engineer, Data", "Scale data infrastructure") == ["engineering"]
+    assert titles.roles("Software Engineer, Data", "Create UI components") == []
 
 
 def test_remote_with_hybrid_conflict() -> None:

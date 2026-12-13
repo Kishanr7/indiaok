@@ -1,8 +1,18 @@
+export type HiringHistory = {
+  india_ok: number
+  region_ok: number
+  unclear: number
+  excluded: number
+  latest_india_ok: string | null
+}
+
 export type Job = {
   id: string
   company: string
   title: string
-  eligibility: "india_ok" | "region_ok"
+  eligibility: "india_ok" | "region_ok" | "unclear"
+  location?: string
+  history?: HiringHistory
   evidence: string
   source: string
   posted_at: string | null
@@ -29,6 +39,25 @@ export const day = 86_400_000
 export const posted = (j: Job) => Date.parse(j.posted_at || j.first_seen_at)
 export const indiaDate = (time: number) => new Date(time + 330 * 60_000).toISOString().slice(0, 10)
 
+export function historyLine(h?: HiringHistory): string {
+  if (!h) return "No history yet"
+  const total = h.india_ok + h.region_ok + h.unclear + h.excluded
+  if (!total) return "No history yet"
+  if (h.india_ok) {
+    const latest = h.latest_india_ok
+      ? new Date(h.latest_india_ok).toLocaleString("en-US", {
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        })
+      : ""
+    return `${h.india_ok} past ${h.india_ok === 1 ? "role" : "roles"} open to India${latest ? ", latest " + latest : ""}`
+  }
+  if (h.region_ok)
+    return `${h.region_ok} past ${h.region_ok === 1 ? "role" : "roles"} open across APAC or worldwide`
+  return `No confirmed remote India openings in ${total} past ${total === 1 ? "role" : "roles"}`
+}
+
 const levels: Record<string, RegExp> = {
   junior: /\b(intern(ship)?|entry[- ]level|junior|jr|graduate|associate|engineer (i|1))\b/i,
   mid: /\b(mid([- ]?level)?|engineer (ii|2))\b/i,
@@ -39,6 +68,7 @@ const levels: Record<string, RegExp> = {
 
 export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, now: number): Job[] {
   const view = params.get("view")
+  const eligibility = params.get("eligibility")
   const words = (params.get("q") || "").toLowerCase().trim().split(/\s+/)
   const level = params.getAll("level").filter((key) => Object.hasOwn(levels, key))
   const roles = params.getAll("role")
@@ -56,14 +86,21 @@ export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, n
       if (!flags[j.id]?.[view]) return false
     }
     if (params.get("job") && j.id !== params.get("job")) return false
-    if (params.get("eligibility") && params.get("eligibility") !== j.eligibility) return false
+    if (eligibility ? eligibility !== j.eligibility : j.eligibility === "unclear") return false
     if (roles.length && !roles.some((role) => j.roles.includes(role))) return false
     if (level.length && !level.some((key) => levels[key].test(j.title))) return false
     const text = [j.company, j.title, j.employment, ...j.skills].join(" ").toLowerCase()
     return words.every((word) => text.includes(word))
   })
-  if (params.get("sort") === "company") return result.sort((a, b) => a.company.localeCompare(b.company))
-  return result.sort((a, b) => (posted(b) - posted(a)) * (params.get("sort") === "oldest" ? -1 : 1))
+  const sort = params.get("sort")
+  return result.sort((a, b) => {
+    if (eligibility === "unclear") {
+      const priority = Number(!!b.history?.india_ok) - Number(!!a.history?.india_ok)
+      if (priority) return priority
+    }
+    if (sort === "company") return a.company.localeCompare(b.company)
+    return (posted(b) - posted(a)) * (sort === "oldest" ? -1 : 1)
+  })
 }
 
 export function relative(when: number, now: number): string {

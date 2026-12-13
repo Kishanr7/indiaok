@@ -545,6 +545,11 @@ fieldset small {
   font-weight: 620;
   gap: 5px;
 }
+.badge.uncertain {
+  color: var(--body);
+  background: transparent;
+  border: 1px solid currentColor;
+}
 .badge svg {
   width: 16px;
   height: 16px;

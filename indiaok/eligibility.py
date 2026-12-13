@@ -27,6 +27,7 @@ FOREIGN = (
     r"Romania|Ukraine|Brazil|Mexico|Argentina|Colombia|Chile|Africa|Nigeria|Kenya|"
     r"South Africa|Israel|UAE|Dubai|London|New York|California|Texas|San Francisco|"
     r"Toronto|Berlin|England|Great Britain|Russia|Turkey|PHL|ANZ|DACH|EEA|"
+    r"Prague|Casablanca|SF Bay Area|San Francisco Bay Area|Lehi, UT|"
     r"Finland|Norway|Denmark|Belgium|Austria|Estonia|Latvia|Lithuania|Hungary|"
     r"Czechia|Czech Republic|Bulgaria|Greece|Croatia|Serbia|Cyprus|Malta|Iceland|"
     r"Peru|Uruguay|Costa Rica|Egypt|Morocco|Ghana|Saudi Arabia|Qatar|Sri Lanka|Nepal)"
@@ -72,6 +73,12 @@ NEUTRAL = re.compile(
     r"[\s,|()/:\-–—]*(?:fully |100% )?(?:remote|work from home|home[- ]based|WFH)?[\s,|()/:\-–—]*",
     re.I,
 )
+REMOTE_TERMS = re.compile(
+    r"^(?:(?:job |employment |work )?(?:type|arrangement|model|location)\s*:\s*|"
+    r"this is a )?(?:(?:full[- ]time|part[- ]time|contract)[, ]+\s*)?"
+    r"(?:fully |100% )?remote(?: (?:position|job|role))?[.!]?$|^#LI-Remote$",
+    re.I,
+)
 SENTENCES = re.compile(r"\n+|(?<!\b[A-Z]\.)(?<=[.!?])\s+")
 
 
@@ -97,6 +104,8 @@ def classify(job: Job) -> tuple[Eligibility, str]:
         for line in locations:
             if match := OTHER.search(line):
                 return "excluded", _quote(line, match)
+        if not locations and (match := OTHER.search(job.title)) and match.end() == len(job.title):
+            return "excluded", _quote(job.title, match)
         # A specific location such as "Remote - Helsinki" cannot be overridden by boilerplate.
         if not broad and any(not NEUTRAL.fullmatch(s) for s in locations):
             return "unclear", _quote(locations[0])
@@ -108,6 +117,8 @@ def classify(job: Job) -> tuple[Eligibility, str]:
             continue
         if match := BLOCK.search(line):
             return "excluded", _quote(line, match)
+        if REMOTE_TERMS.fullmatch(line):
+            remote = True
         if UNSPECIFIED.search(line) and not (INDIA.search(line) or REGION.search(line)):
             return "unclear", _quote(line)
         # Prefer a direct sentence tying remote work to India over a bare country field.

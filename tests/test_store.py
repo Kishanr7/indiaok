@@ -80,6 +80,55 @@ def test_visibility_and_audit(tmp_path: Path) -> None:
     assert second["evidence"] == "Remote, APAC"
 
 
+def test_jazzhr_old_ids_stay_in_audit_without_becoming_new_jobs(tmp_path: Path) -> None:
+    company = Company("Demo", "jazzhr", "demo")
+    old = replace(JOB, source="jazzhr", id="job_20230403120855_FIRST")
+    recent = replace(old, id="job_20261130093005_SECOND")
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(SCHEMA)
+        ingest(db, company, [old, recent], NOW, Titles())
+        meta = export(db, tmp_path, NOW, 1, [])
+        assert meta["jobs_found"] == 2 and meta["jobs_shown"] == 1
+        (card,) = json.loads((tmp_path / "jobs.json").read_text())
+        assert card["id"].endswith("SECOND") and card["posted_at"] is None
+
+
+def test_company_history_counts_prior_postings_once_and_skips_self(tmp_path: Path) -> None:
+    titles = Titles()
+    original = [
+        JOB,
+        replace(JOB, id="2", location="Remote, APAC"),
+        replace(JOB, id="3", location="Remote"),
+        replace(JOB, id="4", location="Remote, USA"),
+        replace(JOB, id="5", title="Writer"),
+    ]
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(SCHEMA)
+        ingest(db, BOARD, original, NOW, titles)
+        ingest(db, OTHER, [replace(JOB, company=OTHER.name)], NOW, titles)
+        export(db, tmp_path, NOW, 2, [])
+        empty = dict(india_ok=0, region_ok=0, unclear=0, excluded=0, latest_india_ok=None)
+        assert all(j["history"] == empty for j in json.loads((tmp_path / "jobs.json").read_text()))
+        later = NOW + timedelta(days=1)
+        ingest(db, BOARD, original[:4], later, titles)
+        export(db, tmp_path, later, 1, [])
+        first, apac = json.loads((tmp_path / "jobs.json").read_text())
+        assert first["history"] == dict(
+            india_ok=1, region_ok=1, unclear=1, excluded=1, latest_india_ok=NOW.isoformat()
+        )
+        assert apac["history"]["region_ok"] == 0
+        last = later + timedelta(days=35)
+        ingest(
+            db, BOARD, [replace(JOB, id="6", location="Remote"), replace(JOB, id="7")], last, titles
+        )
+        stats = export(db, tmp_path, last, 1, [])
+        assert stats["jobs_shown"] == stats["recent_unclear"] == 1
+        (pending,) = json.loads((tmp_path / "unclear.json").read_text())
+        assert pending["history"] == dict(
+            india_ok=2, region_ok=1, unclear=1, excluded=1, latest_india_ok=later.isoformat()
+        )
+
+
 def test_failed_feed_keeps_history_but_hides_jobs(tmp_path: Path) -> None:
     path = tmp_path / "db.sqlite3"
     with (

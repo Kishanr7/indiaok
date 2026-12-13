@@ -1,0 +1,13 @@
+<jobs>
+  <publisher>JazzHR</publisher>
+  <company>Example</company>
+  <lastBuildDate>Sun, 13 Dec 2026 10:00:00 GMT</lastBuildDate>
+  <job>
+    <id>job_20261130121000_EXAMPLE</id><status>Open</status>
+    <title>Senior Data Analyst</title><city>Pune</city><country>India</country>
+    <url>https://example.applytojob.com/apply/123</url>
+    <description><![CDATA[<p>Type: Full-time, remote</p><p>Build SQL reports.</p>]]></description>
+    <type>Full Time</type>
+  </job>
+  <job><id>old</id><status>Closed</status></job>
+</jobs>

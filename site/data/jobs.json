@@ -1,5 +1,259 @@
 [
   {
+    "company": "Fusemachines",
+    "title": "Data Analyst - Looker",
+    "apply_url": "https://jobs.fusemachines.com/apply/cZr22HDnl2/Data-Analyst-Looker",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "jazzhr",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contracted",
+    "deadline": null,
+    "id": "jazzhr:fusemachines:job_20261130061034_HH51HYMFO2RRULXR",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Looker",
+      "Python",
+      "BigQuery",
+      "Data modeling",
+      "Data governance",
+      "Data quality",
+      "APIs",
+      "Statistics",
+      "Data visualization",
+      "Google Analytics"
+    ],
+    "conditions": [
+      "At least 5 years of experience in data analytics, with a focus on business intelligence and data visualization."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Fusemachines",
+    "title": "Senior Data Analyst (Power BI)",
+    "apply_url": "https://jobs.fusemachines.com/apply/UhxVK8bHAr/Senior-Data-Analyst-Power-BI",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "jazzhr",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contracted",
+    "deadline": null,
+    "id": "jazzhr:fusemachines:job_20261130062503_XYVQOAPUIFRMYDJY",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Power BI",
+      "Excel",
+      "DAX",
+      "NoSQL",
+      "AWS",
+      "Azure",
+      "GCP",
+      "Data modeling",
+      "Data warehousing",
+      "Data quality",
+      "APIs",
+      "Machine learning",
+      "Power Query"
+    ],
+    "conditions": [
+      "5+ years of hands-on experience in data analysis and reporting, with strong expertise in Power BI."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Fusemachines",
+    "title": "Senior Data Engineer",
+    "apply_url": "https://jobs.fusemachines.com/apply/rp3qAHNUg5/Senior-Data-Engineer",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "jazzhr",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contracted",
+    "deadline": null,
+    "id": "jazzhr:fusemachines:job_20261130062812_EXYQS2GB7NNTULEV",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "PySpark",
+      "Databricks",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "Kafka",
+      "BigQuery",
+      "Redshift",
+      "NoSQL",
+      "AWS",
+      "Azure",
+      "GCP",
+      "S3",
+      "Glue",
+      "Lambda",
+      "Synapse",
+      "Dataflow",
+      "ETL",
+      "ELT",
+      "Data modeling",
+      "Data governance",
+      "Data quality",
+      "Data pipelines",
+      "Delta Lake",
+      "Terraform",
+      "Git",
+      "CI/CD",
+      "REST",
+      "APIs",
+      "Forecasting",
+      "Microsoft Fabric",
+      "Jira"
+    ],
+    "conditions": [
+      "Experience: 5+ years of hands-on data engineering experience in a production environment."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Fusemachines",
+    "title": "Mid-Level Data Engineer",
+    "apply_url": "https://jobs.fusemachines.com/apply/PHgJhkkaaO/MidLevel-Data-Engineer",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "jazzhr",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contracted",
+    "deadline": null,
+    "id": "jazzhr:fusemachines:job_20261130063454_BOCFI5544BDW068M",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "PySpark",
+      "Databricks",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "Kafka",
+      "BigQuery",
+      "Redshift",
+      "NoSQL",
+      "AWS",
+      "Azure",
+      "GCP",
+      "S3",
+      "Glue",
+      "Lambda",
+      "Synapse",
+      "Dataflow",
+      "ETL",
+      "ELT",
+      "Data modeling",
+      "Data quality",
+      "Delta Lake",
+      "Terraform",
+      "Git",
+      "REST",
+      "APIs",
+      "Pandas",
+      "Forecasting",
+      "Microsoft Fabric",
+      "Jira"
+    ],
+    "conditions": [
+      "Experience: 2–4 years of hands-on production data engineering experience building and maintaining ETL/ELT pipelines."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Fusemachines",
+    "title": "Senior Data Scientist – Forecasting Intelligence",
+    "apply_url": "https://jobs.fusemachines.com/apply/Ukvn1CUuvS/Senior-Data-Scientist-Forecasting-Intelligence",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "jazzhr",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contracted",
+    "deadline": null,
+    "id": "jazzhr:fusemachines:job_20261201094641_DMA96G0G1A8F7GH4",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "science"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Machine learning",
+      "Forecasting",
+      "Spark",
+      "Kafka",
+      "AWS",
+      "Azure",
+      "GCP",
+      "Data governance",
+      "Data quality",
+      "Kubernetes",
+      "Terraform",
+      "Deep learning",
+      "A/B testing",
+      "PyTorch"
+    ],
+    "conditions": [
+      "6+ years of experience in data science, applied machine learning, or related roles, with a proven track record of designing, deploying, scaling, and operating production ML systems."
+    ],
+    "salary": ""
+  },
+  {
     "company": "CXG",
     "title": "Data Engineer - Web Scraping (3 months contract)",
     "apply_url": "https://apply.workable.com/j/1082C4E931",
@@ -11,6 +265,13 @@
     "employment": "Contract",
     "deadline": null,
     "id": "workable:cxg:1082C4E931",
+    "history": {
+      "india_ok": 2,
+      "region_ok": 0,
+      "unclear": 2,
+      "excluded": 576,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -46,6 +307,13 @@
     "employment": "",
     "deadline": null,
     "id": "workable:v4c:43EE584780",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 1,
+      "excluded": 19,
+      "latest_india_ok": null
+    },
     "roles": [
       "engineering"
     ],
@@ -87,6 +355,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "workable:pricelabs:ED755D756A",
+    "history": {
+      "india_ok": 9,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 9,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "science"
     ],
@@ -112,6 +387,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "workable:irth-solutions:25D49F706B",
+    "history": {
+      "india_ok": 1,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 25,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "science"
     ],
@@ -143,6 +425,63 @@
     "salary": ""
   },
   {
+    "company": "StarTree",
+    "title": "Software Engineer, Data",
+    "apply_url": "https://job-boards.greenhouse.io/startree/jobs/6182426004",
+    "posted_at": "2026-12-03T04:11:36+00:00",
+    "first_seen_at": "2026-12-13T15:58:08.851021+00:00",
+    "source": "greenhouse",
+    "evidence": "India (Remote)",
+    "eligibility": "india_ok",
+    "employment": "",
+    "deadline": null,
+    "id": "greenhouse:startree:6182426004",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Java"
+    ],
+    "conditions": [],
+    "salary": ""
+  },
+  {
+    "company": "HighLevel",
+    "title": "Sr. GTM Insights Analyst",
+    "apply_url": "https://jobs.lever.co/gohighlevel/fa30a2e2-5813-4295-b3a7-450b6c852ec5/apply",
+    "posted_at": "2026-12-02T14:41:01.982000+00:00",
+    "first_seen_at": "2026-12-13T10:49:17.403581+00:00",
+    "source": "lever",
+    "evidence": "Location: India (Fully Remote)",
+    "eligibility": "india_ok",
+    "employment": "Employee India",
+    "deadline": null,
+    "id": "lever:gohighlevel:fa30a2e2-5813-4295-b3a7-450b6c852ec5",
+    "history": {
+      "india_ok": 60,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 23,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Snowflake"
+    ],
+    "conditions": [],
+    "salary": ""
+  },
+  {
     "company": "Brillio",
     "title": "Senior Data Specialist - R01574498",
     "apply_url": "https://jobs.lever.co/brillio-2/51dd4fbb-bf74-48fe-a96a-ea4aa89df3c4/apply",
@@ -154,6 +493,13 @@
     "employment": "Employee",
     "deadline": null,
     "id": "lever:brillio-2:51dd4fbb-bf74-48fe-a96a-ea4aa89df3c4",
+    "history": {
+      "india_ok": 2,
+      "region_ok": 0,
+      "unclear": 55,
+      "excluded": 142,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -185,6 +531,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "workable:capgemini-insurance:A02801F72A",
+    "history": {
+      "india_ok": 7,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 224,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -216,6 +569,13 @@
     "employment": "Contract",
     "deadline": null,
     "id": "workable:quantify-specialty-care:396B7FC4B0",
+    "history": {
+      "india_ok": 1,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 1,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -244,6 +604,80 @@
     "salary": ""
   },
   {
+    "company": "HighLevel",
+    "title": "Sr. Product Analyst - Agency Operating System",
+    "apply_url": "https://jobs.lever.co/gohighlevel/6e0f6446-d94b-41fc-bca0-beab9537b10f/apply",
+    "posted_at": "2026-11-27T05:58:37.806000+00:00",
+    "first_seen_at": "2026-12-13T10:49:17.403581+00:00",
+    "source": "lever",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "",
+    "deadline": null,
+    "id": "lever:gohighlevel:6e0f6446-d94b-41fc-bca0-beab9537b10f",
+    "history": {
+      "india_ok": 60,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 23,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Power BI",
+      "Tableau",
+      "Looker",
+      "Python",
+      "Superset",
+      "Data quality",
+      "A/B testing",
+      "A/B tests"
+    ],
+    "conditions": [
+      "4–7 years of experience in Product Analytics, Business Analytics, or Data Analytics, preferably in a product-led technology company."
+    ],
+    "salary": ""
+  },
+  {
+    "company": "HighLevel",
+    "title": "Sr Product Analyst - Trust & Safety",
+    "apply_url": "https://jobs.lever.co/gohighlevel/c7c0b062-2043-4054-808d-40bd267ee757/apply",
+    "posted_at": "2026-11-26T07:55:54.363000+00:00",
+    "first_seen_at": "2026-12-13T10:49:17.403581+00:00",
+    "source": "lever",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Employee India",
+    "deadline": null,
+    "id": "lever:gohighlevel:c7c0b062-2043-4054-808d-40bd267ee757",
+    "history": {
+      "india_ok": 60,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 23,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
+    "roles": [
+      "analyst"
+    ],
+    "skills": [
+      "SQL",
+      "Tableau",
+      "Looker",
+      "Python",
+      "Snowflake",
+      "ClickHouse",
+      "Superset"
+    ],
+    "conditions": [
+      "4-7 years in analytics, data science, or risk and trust & safety analytics."
+    ],
+    "salary": ""
+  },
+  {
     "company": "Lingaro",
     "title": "Azure Data Architect",
     "apply_url": "https://jobs.lever.co/lingarogroup/2c41325d-4641-49a0-9f7c-33662d7bb24f/apply",
@@ -255,6 +689,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "lever:lingarogroup:2c41325d-4641-49a0-9f7c-33662d7bb24f",
+    "history": {
+      "india_ok": 27,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 44,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -290,6 +731,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "lever:lingarogroup:cf11c55e-1da8-4c8a-8918-e9e1a49f5042",
+    "history": {
+      "india_ok": 27,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 44,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "bi"
     ],
@@ -324,6 +772,13 @@
     "employment": "",
     "deadline": null,
     "id": "greenhouse:oportun:4755929005",
+    "history": {
+      "india_ok": 3,
+      "region_ok": 0,
+      "unclear": 27,
+      "excluded": 6,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "science"
     ],
@@ -355,6 +810,13 @@
     "employment": "",
     "deadline": null,
     "id": "greenhouse:oportun:4755809005",
+    "history": {
+      "india_ok": 3,
+      "region_ok": 0,
+      "unclear": 27,
+      "excluded": 6,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "science"
     ],
@@ -388,6 +850,13 @@
     "employment": "Full-time",
     "deadline": null,
     "id": "lever:lingarogroup:3608d657-121d-45ec-9efb-bbe6eae6f64e",
+    "history": {
+      "india_ok": 27,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 44,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering"
     ],
@@ -425,6 +894,13 @@
     "employment": "",
     "deadline": null,
     "id": "workable:pavago:7CFF002769",
+    "history": {
+      "india_ok": 21,
+      "region_ok": 0,
+      "unclear": 68,
+      "excluded": 902,
+      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+    },
     "roles": [
       "engineering",
       "analyst"

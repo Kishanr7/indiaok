@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { day, filterJobs, indiaDate, relative, type Job } from "../site/src/jobs"
+import { day, filterJobs, historyLine, indiaDate, relative, type Job } from "../site/src/jobs"
 import { draftResume, matchResume } from "../site/src/tailor"
 
 const now = Date.parse("2026-12-13T10:00:00Z")
@@ -34,6 +34,38 @@ const b: Job = {
 const filter = (params: string) =>
   filterJobs([a, b], new URLSearchParams(params), { a: { saved: true }, b: { applied: true } }, now)
 
+const history = {
+  india_ok: 1,
+  region_ok: 0,
+  unclear: 0,
+  excluded: 0,
+  latest_india_ok: "2026-11-30T20:00:00Z",
+}
+test("history uses Indian time and never infers a country from exclusions", () => {
+  assert.equal(historyLine(), "No history yet")
+  assert.equal(historyLine(history), "1 past role open to India, latest Dec 2026")
+  const empty = { ...history, india_ok: 0, latest_india_ok: null }
+  assert.equal(historyLine(empty), "No history yet")
+  assert.match(historyLine({ ...empty, excluded: 3 }), /No confirmed.*3 past roles/)
+  assert.match(historyLine({ ...empty, region_ok: 1 }), /APAC/)
+})
+test("unclear is opt-in, with direct India history first and normal sorting within groups", () => {
+  const older: Job = { ...a, id: "c", eligibility: "unclear", company: "Y", history }
+  const newer: Job = { ...b, id: "d", eligibility: "unclear", company: "Z", history }
+  const region: Job = {
+    ...newer,
+    id: "e",
+    company: "A",
+    history: { ...history, india_ok: 0, region_ok: 3, latest_india_ok: null },
+  }
+  const run = (q: string) => filterJobs([region, a, older, newer], new URLSearchParams(q), {}, now)
+  assert.deepEqual(run(""), [a])
+  assert.deepEqual(run("eligibility=unclear"), [newer, older, region])
+  assert.deepEqual(run("eligibility=unclear&sort=company"), [older, newer, region])
+  assert.deepEqual(run("eligibility=unclear&sort=oldest"), [older, newer, region])
+  assert.deepEqual(run("eligibility=unclear&job=d"), [newer])
+  assert.deepEqual(run("job=d"), [])
+})
 test("shareable search, eligibility, seniority and age", () => {
   assert.deepEqual(filter("q=Demo+power+bi&level=lead&days=7&eligibility=india_ok"), [a])
   assert.deepEqual(filter("level=senior&days=1"), [b])

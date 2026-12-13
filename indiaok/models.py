@@ -12,6 +12,8 @@ Source = Literal[
     "recruitee",
     "personio",
     "pinpoint",
+    "jazzhr",
+    "teamtailor",
 ]
 Eligibility = Literal["india_ok", "region_ok", "unclear", "excluded"]
 

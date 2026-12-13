@@ -1,6 +1,7 @@
 import { $, esc, icon, layout, persist } from "./common"
 import {
   filterJobs,
+  historyLine,
   indiaDate,
   posted,
   relative,
@@ -38,6 +39,8 @@ const sourceLabels: Record<string, string> = {
   personio: "Personio",
   recruitee: "Recruitee",
   pinpoint: "Pinpoint",
+  jazzhr: "JazzHR",
+  teamtailor: "Teamtailor",
   ashby: "Ashby",
   workable: "Workable",
   smartrecruiters: "SmartRecruiters",
@@ -47,6 +50,7 @@ function card(j: Job, now: number) {
   const saved = !!flags[j.id]?.saved,
     applied = !!flags[j.id]?.applied
   const india = j.eligibility === "india_ok"
+  const unclear = j.eligibility === "unclear"
   const when = posted(j)
   const employment = j.employment.replace("FullTime", "Full-time").replace("PartTime", "Part-time")
   const tags = j.skills.map(
@@ -56,7 +60,16 @@ function card(j: Job, now: number) {
   const expanded = expandedIds.has(j.id)
   const source = esc(sourceLabels[j.source] || j.source)
   const quoted = `<q>${esc(j.evidence)}</q>`
-  const evidence = j.evidence === "India" ? `${source} lists ${quoted} as a remote location.` : quoted
+  const evidence = unclear
+    ? j.location
+      ? `Listed location: <q>${esc(j.location)}</q>`
+      : "No hiring location confirmed."
+    : j.evidence === "India"
+      ? `${source} lists ${quoted} as a remote location.`
+      : quoted
+  const badge = unclear
+    ? '<span class="badge uncertain">Eligibility unclear</span>'
+    : `<span class="badge">${icon(india ? "confirmed" : "globe")}${india ? "India eligible" : "APAC or worldwide"}</span>`
   const conditions = j.conditions || []
   const years = conditions.join(" ").match(/\b\d{1,2}(?:\s*(?:[-–]|to)\s*\d{1,2})?\+?\s+years?\b/i)?.[0]
   const hours = conditions.find((note) =>
@@ -76,8 +89,9 @@ function card(j: Job, now: number) {
       </div>
     </div>
     <h3>${esc(j.title)}</h3>
-    <div class="proof"><span class="badge">${icon(india ? "confirmed" : "globe")}${india ? "India eligible" : "APAC or worldwide"}</span>
+    <div class="proof">${badge}
       <span class="quote">${evidence}</span></div>
+    <p class="terms">${esc(historyLine(j.history))}</p>
     ${
       employment || years || j.salary || hours
         ? `<p class="terms">${[employment, years ? years + " of experience" : "", j.salary, hours]
@@ -127,12 +141,16 @@ function display() {
   const last = Date.parse(meta.last_run)
   $("#stats").innerHTML =
     `<span><i></i>${today} new today</span><span>${meta.companies_verified} companies checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
-  const filtered = filterJobs(recent, params, flags, now)
+  const filtered = filterJobs(jobs, params, flags, now)
   const kind = view === "saved" ? "saved" : view === "applied" ? "applied" : "open"
   $("#count").textContent = `${filtered.length} ${kind} ${filtered.length === 1 ? "job" : "jobs"}`
-  summary(recent, flags, now, filtered.length)
+  summary(jobs, flags, now, filtered.length)
   const notice = $("#notice")
   const alerts = []
+  if (params.get("eligibility") === "unclear")
+    alerts.push(
+      "Check with the employer before applying. Remote work from India isn’t confirmed. Companies that previously listed remote roles in India appear first.",
+    )
   if (meta.failures.length)
     alerts.push(
       "Couldn’t check " +
@@ -171,7 +189,11 @@ results.onclick = (e) => {
   if (!job) return
   const action = button.dataset.action
   if (button.dataset.skill) return bySkill(button.dataset.skill)
-  if (action === "link") return share(location.origin + "/?job=" + encodeURIComponent(job.id))
+  if (action === "link") {
+    const link = new URLSearchParams({ job: job.id })
+    if (job.eligibility === "unclear") link.set("eligibility", "unclear")
+    return share(location.origin + "/?" + link)
+  }
   if (action === "tailor") return tailor(job)
   if (action === "saved" || action === "applied") {
     const key: Flag = action
@@ -203,14 +225,14 @@ results.onclick = (e) => {
 
 async function load() {
   try {
-    const [items, stats] = await Promise.all(
-      ["jobs", "meta"].map(async (key) => {
+    const [items, stats, pending] = await Promise.all(
+      ["jobs", "meta", "unclear"].map(async (key) => {
         const res = await fetch("/data/" + key + ".json", { cache: "no-cache" })
         if (!res.ok) throw new Error("Feed unavailable")
         return res.json()
       }),
     )
-    jobs = items
+    jobs = [...items, ...pending]
       .filter((j: Job) => /^https:\/\//.test(j.apply_url))
       .map((j: Job) => ({ ...j, roles: j.roles || [] }))
     meta = stats

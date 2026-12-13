@@ -15,7 +15,18 @@ import yaml
 from defusedxml.ElementTree import fromstring
 
 from ..models import Company, Job
-from . import ashby, greenhouse, lever, personio, pinpoint, recruitee, smartrecruiters, workable
+from . import (
+    ashby,
+    greenhouse,
+    jazzhr,
+    lever,
+    personio,
+    pinpoint,
+    recruitee,
+    smartrecruiters,
+    teamtailor,
+    workable,
+)
 
 ADAPTERS = {
     "greenhouse": greenhouse,
@@ -27,6 +38,8 @@ ADAPTERS = {
     "ashby": ashby,
     "workable": workable,
     "smartrecruiters": smartrecruiters,
+    "jazzhr": jazzhr,
+    "teamtailor": teamtailor,
 }
 
 
@@ -91,6 +104,8 @@ def get_xml(url: str) -> Element:
 
 
 def fetch(board: Company) -> list[Job]:
+    if board.ats == "teamtailor":
+        return teamtailor.fetch(board, get_xml)
     if board.ats == "smartrecruiters":
         return smartrecruiters.fetch(board, get_json)
     if board.ats == "pinpoint":
@@ -100,7 +115,7 @@ def fetch(board: Company) -> list[Job]:
     if board.ats == "lever_eu":
         return lever.parse(board, get_json(lever.EU_URL.format(board.slug)))
     adapter = ADAPTERS[board.ats]
-    if board.ats in {"personio", "recruitee"}:
+    if board.ats in {"personio", "recruitee", "jazzhr"}:
         return adapter.parse(board, get_xml(adapter.URL.format(board.slug)))
     return adapter.parse(board, get_json(adapter.URL.format(board.slug)))
 

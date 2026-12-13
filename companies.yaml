@@ -99,3 +99,51 @@
 - {name: Infopro Learning, ats: recruitee, slug: infoprolearning}
 - {name: Openprovider, ats: personio, slug: openprovider}
 - {name: Cuculus, ats: personio, slug: cuculus-gmbh}
+- {name: Alpaca, ats: greenhouse, slug: alpaca}
+- {name: Appen, ats: greenhouse, slug: appen}
+- {name: ChargePoint, ats: greenhouse, slug: chargepoint}
+- {name: NeuraFlash, ats: greenhouse, slug: neuraflash}
+- {name: New Era Technology, ats: greenhouse, slug: neweratech}
+- {name: ShipBob, ats: greenhouse, slug: shipbobinc}
+- {name: StarTree, ats: greenhouse, slug: startree}
+- {name: Turing, ats: greenhouse, slug: turing}
+- {name: Drivetrain, ats: lever, slug: drivetrain}
+- {name: IDT, ats: lever, slug: idt}
+- {name: Resilinc, ats: lever, slug: resilinc}
+- {name: Smart Working, ats: lever, slug: smart-working-solutions}
+- {name: Spreetail, ats: lever, slug: spreetail}
+- {name: Termgrid, ats: lever, slug: termgrid}
+- {name: CertifyOS, ats: ashby, slug: certifyos}
+- {name: Darkroom, ats: ashby, slug: darkroom}
+- {name: GRVT, ats: ashby, slug: grvt}
+- {name: Interview Kickstart, ats: ashby, slug: interview-kickstart}
+- {name: iSpeedToLead, ats: ashby, slug: ispeedtolead}
+- {name: Kantiv, ats: ashby, slug: kantiv}
+- {name: Korza, ats: ashby, slug: korza}
+- {name: Riveron, ats: ashby, slug: riveron}
+- {name: SavvyMoney, ats: ashby, slug: savvymoney}
+- {name: TechTorch, ats: ashby, slug: techtorch}
+- {name: Tessera Labs, ats: ashby, slug: tessera-labs}
+- {name: JoVE, ats: workable, slug: jove}
+- {name: Müller's Solutions, ats: workable, slug: mullers-solutions-1}
+- {name: PeopleCert, ats: workable, slug: peoplecert}
+- {name: QuantumLoopAI, ats: workable, slug: quantumloopai}
+- {name: SupportYourApp, ats: workable, slug: supportyourapp}
+- {name: Volga Partners, ats: workable, slug: volga-partners}
+- {name: Tether, ats: recruitee, slug: tether}
+- {name: Arango, ats: jazzhr, slug: arangodb}
+- {name: Data Meaning, ats: jazzhr, slug: datameaning}
+- {name: DiligenceVault, ats: jazzhr, slug: diligencevault}
+- {name: First Advantage, ats: jazzhr, slug: firstadvantage}
+- {name: Fusemachines, ats: jazzhr, slug: fusemachines}
+- {name: H2O.ai, ats: jazzhr, slug: h2oai}
+- {name: KMK Consulting, ats: jazzhr, slug: kmkconsultinginc}
+- {name: LCI-Lawinger Consulting, ats: jazzhr, slug: lcionline}
+- {name: NorthBay Solutions, ats: jazzhr, slug: northbay}
+- {name: Openprise, ats: jazzhr, slug: openprise}
+- {name: PairSoft, ats: jazzhr, slug: pairsoft}
+- {name: Platform9 Systems, ats: jazzhr, slug: platform9systems}
+- {name: AAB, ats: teamtailor, slug: rora}
+- {name: Applied Computing, ats: teamtailor, slug: appliedcomputing}
+- {name: ELSA, ats: teamtailor, slug: elsa}
+- {name: Global University Systems, ats: teamtailor, slug: gusglobaluniversitysystems}

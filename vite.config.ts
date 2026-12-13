@@ -9,7 +9,7 @@ export default defineConfig({
     {
       name: "copy-public-feed",
       generateBundle() {
-        for (const fileName of ["data/jobs.json", "data/meta.json"]) {
+        for (const fileName of ["data/jobs.json", "data/unclear.json", "data/meta.json"]) {
           this.emitFile({ type: "asset", fileName, source: readFileSync(resolve("site", fileName)) })
         }
       },

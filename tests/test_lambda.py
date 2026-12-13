@@ -44,6 +44,8 @@ def test_history_round_trip() -> None:
     ):
         handler({}, None)
         first = json.loads(bucket["data/jobs.json"])[0]
+        assert json.loads(bucket["data/unclear.json"]) == []
+        assert first["history"]["india_ok"] == 0
         assert gzip.decompress(bucket[STATE]).startswith(b"SQLite format 3")
         handler({}, None)
         assert json.loads(bucket["data/jobs.json"])[0]["first_seen_at"] == first["first_seen_at"]

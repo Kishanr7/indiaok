@@ -8,6 +8,7 @@ from typing import Any
 from .eligibility import classify
 from .models import Company, Job
 from .skills import conditions, extract
+from .sources import jazzhr
 from .titles import Titles
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -82,6 +83,26 @@ def write_json(path: Path, value: object) -> None:
     temp.replace(path)
 
 
+def hiring_history(
+    db: sqlite3.Connection, row: sqlite3.Row, stamp: str
+) -> dict[str, int | str | None]:
+    """Count other postings seen on earlier runs, including those that have closed."""
+    # The jobs primary key deduplicates repeat sightings and reopened roles.
+    summary = db.execute(
+        """
+        SELECT COUNT(*) FILTER (WHERE eligibility='india_ok') AS india_ok,
+               COUNT(*) FILTER (WHERE eligibility='region_ok') AS region_ok,
+               COUNT(*) FILTER (WHERE eligibility='unclear') AS unclear,
+               COUNT(*) FILTER (WHERE eligibility='excluded') AS excluded,
+               MAX(last_seen_at) FILTER (WHERE eligibility='india_ok') AS latest_india_ok
+        FROM jobs
+        WHERE source=? AND slug=? AND id<>? AND first_seen_at<?
+        """,
+        (row["source"], row["slug"], row["id"], stamp),
+    ).fetchone()
+    return dict(summary)
+
+
 def export(
     db: sqlite3.Connection,
     output: Path,
@@ -114,11 +135,16 @@ def export(
         {"stamp": stamp, "cutoff": cutoff},
     )
     public = []
+    unclear = []
     titles = Titles()
     recent = Counter()
     for row in rows:
+        if row["source"] == "jazzhr" and jazzhr.predates_window(
+            row["id"], (now - timedelta(days=30)).date()
+        ):
+            continue
         recent[row["eligibility"]] += 1
-        if row["eligibility"] not in {"india_ok", "region_ok"}:
+        if row["eligibility"] not in {"india_ok", "region_ok", "unclear"}:
             continue
         job = {
             k: row[k]
@@ -136,11 +162,16 @@ def export(
             )
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
+        job["history"] = hiring_history(db, row, stamp)
         job["roles"] = titles.roles(row["title"], row["description"])
         job["skills"] = extract(row["title"] + "\n" + row["description"], job["roles"])
         job["conditions"] = conditions(row["description"])
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
-        public.append(job)
+        if row["eligibility"] == "unclear":
+            job["location"] = row["location"]
+            unclear.append(job)
+        else:
+            public.append(job)
     meta = {
         "last_run": stamp,
         "companies_checked": checked,
@@ -161,5 +192,6 @@ def export(
     }
     output.mkdir(exist_ok=True, parents=True)
     write_json(output / "jobs.json", public)
+    write_json(output / "unclear.json", unclear)
     write_json(output / "meta.json", meta)
     return meta

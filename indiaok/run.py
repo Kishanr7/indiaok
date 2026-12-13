@@ -1,4 +1,4 @@
-"""Refresh the SQLite index and generate the two public files."""
+"""Refresh the SQLite index and generate the public feeds."""
 
 import json
 import sqlite3

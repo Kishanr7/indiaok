@@ -48,18 +48,20 @@ The verifier reports the posting count per board, flags empty boards for review 
 | [Pinpoint](https://help.pinpoint.support/en/articles/5878344-how-to-list-pinpoint-jobs-on-any-website) | Subdomain before .pinpointhq.com |
 | [Recruitee](https://support.recruitee.com/en/articles/8213076-faq-api) | Subdomain before .recruitee.com |
 | [Personio](https://developer.personio.de/v1.0/reference/get_xml) | Subdomain before .jobs.personio.de |
+| [JazzHR XML export](https://app.jazz.co/feeds/export/jobs/fusemachines) | Company identifier in the public export URL |
+| [Teamtailor RSS](https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide) | Subdomain before .teamtailor.com |
 
-All eight systems offer public employer feeds. No account or API key is required for these endpoints. SmartRecruiters requests only public remote postings in India, then loads their details. An authorized [SmartRecruiters API key](https://developers.smartrecruiters.com/docs/authentication-api-key) can optionally be supplied through `SMARTRECRUITERS_API_KEY` in the Python process. Never put it in the site or Git. Workable repeats a posting per country, so its adapter groups matching shortcodes before classification. Pinpoint publishes workplace details in JSON and dates via RSS. We join them by job ID and flag incomplete feeds rather than assuming an old opening is new. Recruitee and Personio use employer XML feeds.
+All ten systems offer public employer feeds. No account or API key is required for these endpoints. SmartRecruiters requests only public remote postings in India, then loads their details. An authorized [SmartRecruiters API key](https://developers.smartrecruiters.com/docs/authentication-api-key) can optionally be supplied through `SMARTRECRUITERS_API_KEY` in the Python process. Never put it in the site or Git. Workable repeats a posting per country, so its adapter groups matching shortcodes before classification. Pinpoint publishes workplace details in JSON and dates via RSS. We join them by job ID and flag incomplete feeds rather than assuming an old opening is new. Recruitee and Personio use employer XML feeds.
 
 ## Eligibility and limits
 
-[Title rules](titles.yaml) are case-insensitive. The four role filters can overlap. A listing tagged for both analysts and engineers appears once in the combined results. The rules require a matching role in the description for ambiguous titles such as “Data Specialist”. Exclusions win. The [classifier](indiaok/eligibility.py) looks for a remote-work signal in the posting or a structured field, checks explicit restrictions, and records a literal excerpt of up to 200 characters from the visible text.
+[Title rules](titles.yaml) are case-insensitive. The four role filters can overlap. A listing tagged for both analysts and engineers appears once in the combined results. The rules require a matching role in the description for ambiguous titles such as “Data Specialist”. Product and insights analysts need SQL plus an analytics method or BI tool in the description. Software engineers with “Data” in their title need a description that names data infrastructure, engineering, pipelines or platforms. Exclusions win. The [classifier](indiaok/eligibility.py) looks for a remote-work signal in the posting or a structured field, checks explicit restrictions, and records a literal excerpt of up to 200 characters from the visible text.
 
 | Result | Meaning |
 | --- | --- |
 | `india_ok` | India or a recognized Indian city is named. |
 | `region_ok` | Worldwide, APAC, anywhere or similar wording may include India. Confirm payroll and time zone limits. |
-| `unclear` | The evidence is insufficient. Hidden. |
+| `unclear` | Shown only when you choose Unclear. Remote work from India is unconfirmed. |
 | `excluded` | An incompatible location, work authorization or office requirement was found. Hidden. |
 
 “India” alone can be the employer’s location value paired with a separate remote flag. Company offices and customer locations are poor evidence of hiring eligibility. Rules can miss exceptions, and fresh listings can close between checks. The employer makes the final decision.
@@ -68,10 +70,17 @@ All eight systems offer public employer feeds. No account or API key is required
 
 `python -m indiaok.run` updates `indiaok.sqlite3` by source, company slug and posting ID. Preserve this file between runs. All postings, including non-data and rejected ones, retain first and last sighting times. A successful feed closes missing roles. A failed board is hidden for that run without changing its history. Network calls use timeouts, pauses and bounded retries with backoff.
 
-Public jobs must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. Lever and Personio supply a creation timestamp. For other boards we use the publication date when present. A missing date falls back to first seen. Edits never reset the clock. “New today” uses Indian Standard Time.
+Public jobs must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. Lever and Personio supply a creation timestamp. For other boards we use the publication date when present. A missing date falls back to first seen. JazzHR exports lack posting dates. If the job ID contains an older creation stamp, we conservatively hide that job. The feed build time and ID are never displayed as the posting date. Edits never reset the clock. “New today” uses Indian Standard Time.
 
-- `site/data/jobs.json` contains only eligible public cards, skills and short employer excerpts.
+- `site/data/jobs.json` contains only eligible cards, with skills, history and short employer excerpts.
+- `site/data/unclear.json` contains the separate opt-in list. These jobs never contribute to the eligible count or “new today”.
 - `site/data/meta.json` records UTC run time, board counts, failures, unique postings, title matches, eligibility totals and displayed jobs. For a breakdown after the date checks, `recent_data_jobs` equals `recent_excluded` + `recent_unclear` + `jobs_shown`.
+
+## Hiring history
+
+Each card’s `history` counts distinct postings from earlier runs on that employer board. It covers all titles, including closed roles, and omits the card itself. The latest stored eligibility label counts once per job ID. `latest_india_ok` is the last sighting of a role in that group. A company’s first successful run shows “No history yet”. Preserve the database to keep this signal.
+
+In the Unclear filter, employers with past `india_ok` roles appear first, then the selected sort applies within each group. This is a lead to check with the employer. It never changes eligibility. Exclusions include many countries and office requirements, so they cannot establish a US-only hiring policy.
 
 ## Searching and tailoring
 

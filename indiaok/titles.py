@@ -20,13 +20,24 @@ class Titles:
         self.exclude = _keywords(config["exclude"])
         self.ambiguous = _keywords(config.get("require_description", []))
         self.confirm = {k: _keywords(v) for k, v in config.get("description_roles", {}).items()}
+        self.contextual = {
+            name: (_keywords(rule["titles"]), [_keywords(group) for group in rule["requires"]])
+            for name, rule in config.get("contextual", {}).items()
+        }
 
     def roles(self, title: str, description: str = "") -> list[str]:
         if self.exclude.search(title):
             return []
         if self.ambiguous.search(title):
             return [name for name, pattern in self.confirm.items() if pattern.search(description)]
-        return [name for name, pattern in self.groups.items() if pattern.search(title)]
+        matches = [name for name, pattern in self.groups.items() if pattern.search(title)]
+        if matches:
+            return matches
+        return [
+            name
+            for name, (titles, requirements) in self.contextual.items()
+            if titles.search(title) and all(pattern.search(description) for pattern in requirements)
+        ]
 
     def matches(self, title: str, description: str = "") -> bool:
         return bool(self.roles(title, description))

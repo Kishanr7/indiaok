@@ -38,7 +38,7 @@ def handler(event: object, context: object) -> dict[str, Any]:
         with db.open("rb") as src, gzip.open(compressed, "wb", compresslevel=3) as dst:
             shutil.copyfileobj(src, dst)
         s3.upload_file(str(compressed), bucket, STATE)
-        for name in ("jobs.json", "meta.json"):
+        for name in ("jobs.json", "unclear.json", "meta.json"):
             s3.upload_file(
                 str(output / name),
                 bucket,

@@ -13,15 +13,54 @@ from indiaok.sources import (
     fetch,
     get_json,
     greenhouse,
+    jazzhr,
     lever,
     personio,
     pinpoint,
     recruitee,
     smartrecruiters,
+    teamtailor,
     workable,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_jazzhr_open_only_without_inventing_a_publication_date() -> None:
+    company = Company("Example", "jazzhr", "example")
+    root = parse(FIXTURES / "jazzhr.xml").getroot()
+    with patch("indiaok.sources.get_xml", return_value=root) as request:
+        (job,) = fetch(company)
+    request.assert_called_once_with("https://app.jazz.co/feeds/export/jobs/example")
+    assert job.posted_at is None
+    assert job.employment == "Full Time"
+    assert job.apply_url == "https://example.applytojob.com/apply/123"
+    assert classify(job) == ("india_ok", "India")
+    with pytest.raises(ValueError, match="Invalid JazzHR"):
+        jazzhr.parse(company, fromstring("<jobs><error/></jobs>"))
+
+
+def test_teamtailor_multiple_locations_and_pagination() -> None:
+    company = Company("Example", "teamtailor", "example")
+    root = parse(FIXTURES / "teamtailor.xml").getroot()
+    empty = fromstring("<rss><channel/></rss>")
+    with (
+        patch.object(teamtailor, "PAGE_SIZE", 1),
+        patch("indiaok.sources.teamtailor.time.sleep"),
+        patch("indiaok.sources.get_xml", side_effect=[root, empty]) as request,
+    ):
+        (job,) = fetch(company)
+        assert request.call_args.args[0].endswith("per_page=1&offset=1")
+        with pytest.raises(ValueError, match="Overlapping"):
+            teamtailor.fetch(company, lambda _: root)
+    assert job.other_locations == ("India",)
+    assert classify(job) == ("india_ok", "India")
+    assert job.posted_at and job.posted_at.isoformat() == "2026-11-24T14:29:31+00:00"
+    for kind in ["temporary", "hybrid", "onsite", "none"]:
+        root.find("channel/item/remoteStatus").text = kind
+        assert classify(teamtailor.parse(company, root)[0])[0] == "excluded"
+    with pytest.raises(ValueError, match="Invalid Teamtailor"):
+        teamtailor.parse(company, fromstring("<rss/>"))
 
 
 def test_lever_eu() -> None:
