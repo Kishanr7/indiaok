@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: IndiaOK scheduled employer index with private storage
+Resources:
+  Index:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  Refresh:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambda.zip
+      Handler: lambda_function.handler
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 1024
+      Timeout: 900
+      EphemeralStorage:
+        Size: 1024
+      Environment:
+        Variables:
+          BUCKET: !Ref Index
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt Index.Arn
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+              Resource: !Sub "${Index.Arn}/*"
+      Events:
+        HalfHourly:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(30 minutes)
+            FlexibleTimeWindow:
+              Mode: "OFF"
+Outputs:
+  Bucket:
+    Value: !Ref Index
+  FunctionName:
+    Value: !Ref Refresh
