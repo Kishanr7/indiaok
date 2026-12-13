@@ -2,12 +2,12 @@
 <html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="How IndiaOK checks remote data jobs, quotes employer evidence and handles your résumé."
+      content="How IndiaOK checks remote jobs, quotes employers and keeps your résumé private."
     />
-    <title>How it works — IndiaOK</title>
+    <title>How IndiaOK works</title>
     <link rel="icon" href="/src/mark.svg" />
     <script>
       try {
@@ -20,70 +20,62 @@
     <a href="#about" class="skip">Skip to content</a>
     <header></header>
     <main class="wrap prose" id="about">
-      <h1>About India<em>OK</em></h1>
+      <h1>How IndiaOK works</h1>
       <p>
-        A job described as remote can still require a US address or EU work authorization. IndiaOK helps
-        people in India spot the data roles they can apply for before they spend time tailoring a résumé.
+        You find a remote job, spend an hour on your résumé, then spot “US residents only” at the bottom
+        of the page. IndiaOK puts the location requirement next to the job title.
       </p>
-      <h2>Where the jobs come from</h2>
+      <h2>Can I work from India?</h2>
       <p>
-        We read employers’ public listings through Greenhouse, Lever, Ashby, Workable and
-        SmartRecruiters. Every Apply button opens the employer’s listing or application form. IndiaOK
-        doesn’t handle applications.
-      </p>
-      <p>
-        We look for data engineering, analytics engineering, data platform, ETL, big data, data
-        infrastructure and BI engineering in job titles. The level filter uses keywords in those titles.
-        A title without a level stays in “All levels”.
-      </p>
-      <h2>What the badges mean</h2>
-      <p>
-        <strong>India eligible</strong> means the employer names India or a supported Indian city and
-        indicates remote work. A short quotation such as “India” can come from a location field with a
-        separate remote flag.
+        <strong>India eligible</strong> means the employer offers remote work and names India or an
+        Indian city. Sometimes the whole quote is “India” because the employer lists the country and the
+        work arrangement in separate fields.
       </p>
       <p>
-        <strong>Wider region</strong> means the employer offers remote work worldwide, across APAC or
-        with similar broad wording. India may be covered. Check the employer’s country list, time zone
-        and payroll requirements before applying.
+        <strong>APAC or worldwide</strong> means India falls within a broader hiring region. Individual
+        countries may still have payroll restrictions. Check the employer’s terms and working hours
+        before you apply.
       </p>
       <p>
-        We show the exact location or a passage of up to 200 characters from the listing. Conflicting
-        residency or work authorization requirements override broader language. We leave out unclear,
-        hybrid and on-site jobs. Rules can miss exceptions, and only the employer can confirm
-        eligibility.
+        We hide hybrid and on-site roles, conflicting location requirements and listings where the answer
+        is unclear. The rules can miss details. The company makes the final call.
       </p>
-      <h2>How recent is recent?</h2>
+      <h2>Where do the jobs come from?</h2>
       <p>
-        We check whether each role is still listed and hide jobs missing from a feed. If a feed fails, we
-        hide its results until we can confirm them again. Listings can still close between checks.
-      </p>
-      <p>
-        We show jobs first seen within 30 days. We also check the publication date when it’s available.
-        “First seen” means we don’t know the original date. The date filters use the posted date or fall
-        back to first seen. The daily count resets at midnight in India.
-      </p>
-      <h2>Your job search stays yours</h2>
-      <p>
-        Saved jobs and application marks stay in this browser. Shared links include the filters you set.
-        They don’t contain your saved list or résumé.
+        We check public company listings on Greenhouse, Lever, Ashby, Workable, SmartRecruiters,
+        Pinpoint, Recruitee and Personio. The Apply button takes you straight to the employer’s
+        application page.
       </p>
       <p>
-        The résumé editor compares the text you paste with skills mentioned in the posting. It puts
-        matching terms up front and reorders related bullets within each position. Review the draft
-        before using it. A keyword match says nothing about your proficiency or likelihood of an
-        interview.
+        We look for data engineering, data analyst, data science and BI development roles. A job can
+        appear in more than one category. The seniority filter uses the title, so leave it unchecked to
+        include jobs without a stated level.
+      </p>
+      <h2>How recent are they?</h2>
+      <p>
+        Every job was first seen in the last 30 days. We use the employer’s posting date when available
+        and reject older listings. “First seen” means the original date is unknown. The daily count
+        resets at midnight in India.
       </p>
       <p>
-        There’s no login, résumé upload or fee. The editor runs on this device and clears your text when
-        closed. Files you choose to download or print remain yours.
+        If a job disappears or we can’t reach a company’s feed, we take it off the list. A company can
+        still close a job between checks.
+      </p>
+      <h2>Where does my résumé go?</h2>
+      <p>
+        It stays in this tab. The editor compares your text with skills in the job listing, then moves
+        matching bullet points higher within each position. Review the draft before saving it as text or
+        printing to PDF. Closing the editor clears the text.
       </p>
       <p>
-        <a href="https://github.com/Kishanr7/indiaok"
-          >Inspect the rules or suggest an employer on GitHub</a
-        >
+        Saved jobs and application marks stay in this browser. Anyone with a search link can see your
+        filters, but they won’t see your saved jobs or résumé.
       </p>
-      <p><a href="/">← Back to open jobs</a></p>
+      <p>
+        IndiaOK is free.
+        <a href="https://github.com/Kishanr7/indiaok">View the code or suggest a company on GitHub</a>.
+      </p>
+      <p><a href="/">← Back to jobs</a></p>
     </main>
     <footer></footer>
     <script type="module" src="/src/about.ts"></script>

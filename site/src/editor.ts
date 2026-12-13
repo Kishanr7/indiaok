@@ -2,7 +2,7 @@ import { $, esc, icon } from "./common"
 import type { Job } from "./jobs"
 import { matchResume, draftResume } from "./tailor"
 
-const dialog = $<HTMLDialogElement>("dialog")
+const dialog = $<HTMLDialogElement>("#editor")
 
 export function tailor(job: Job) {
   $("#panel").innerHTML = `<div class="row modal-title">
@@ -10,13 +10,13 @@ export function tailor(job: Job) {
     <button class="icon" id="close" aria-label="Close and clear résumé">${icon("close")}</button>
   </div>
   <p class="context">${esc(job.title)} · ${esc(job.company)}</p>
-  <p>Paste your résumé to compare it with skills in this listing. Your text stays in this tab and clears when you close this window.</p>
+  <p>Compare your résumé with the skills in this job. Nothing is uploaded. Closing this window clears your text.</p>
   <form id="compare">
     <label for="resume">Current résumé</label>
     <textarea id="resume" placeholder="Your name and contact details, experience, skills and education…" rows="8" required maxlength="40000" autocomplete="off" spellcheck="false"></textarea>
     <label for="terms">Skills from the posting</label>
     <textarea id="terms" rows="3" maxlength="600" placeholder="Add skills from the role, separated by commas">${esc(job.skills.join(", "))}</textarea>
-    <button class="primary">${icon("file")} Match and tailor</button>
+    <button class="primary">${icon("file")} Create draft</button>
   </form>
   <section id="draft" hidden></section>`
   $("#close").onclick = () => dialog.close()

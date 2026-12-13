@@ -137,7 +137,7 @@ def export(
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
         job["roles"] = titles.roles(row["title"], row["description"])
-        job["skills"] = extract(row["title"] + "\n" + row["description"])
+        job["skills"] = extract(row["title"] + "\n" + row["description"], job["roles"])
         job["conditions"] = conditions(row["description"])
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
         public.append(job)

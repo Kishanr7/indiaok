@@ -11,6 +11,7 @@ export type Job = {
   employment: string
   skills: string[]
   salary: string
+  roles: string[]
   conditions?: string[]
   apply_url: string
 }
@@ -39,7 +40,8 @@ const levels: Record<string, RegExp> = {
 export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, now: number): Job[] {
   const view = params.get("view")
   const words = (params.get("q") || "").toLowerCase().trim().split(/\s+/)
-  const level = levels[params.get("level") || ""]
+  const level = params.getAll("level").filter((key) => Object.hasOwn(levels, key))
+  const roles = params.getAll("role")
   const age = Number(params.get("days")) || 30
   const result = jobs.filter((j) => {
     const time = posted(j)
@@ -55,7 +57,8 @@ export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, n
     }
     if (params.get("job") && j.id !== params.get("job")) return false
     if (params.get("eligibility") && params.get("eligibility") !== j.eligibility) return false
-    if (level && !level.test(j.title)) return false
+    if (roles.length && !roles.some((role) => j.roles.includes(role))) return false
+    if (level.length && !level.some((key) => levels[key].test(j.title))) return false
     const text = [j.company, j.title, j.employment, ...j.skills].join(" ").toLowerCase()
     return words.every((word) => text.includes(word))
   })

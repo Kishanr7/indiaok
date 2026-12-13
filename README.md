@@ -1,6 +1,6 @@
 # IndiaOK
 
-Remote job boards mix in roles restricted to US or EU residents, keep old listings online for months and put useful filters behind paywalls. IndiaOK helps people living in India find recent, open remote data jobs for free. Every result quotes the employer’s location field or the sentence explaining who can apply.
+Remote job boards mix in roles restricted to US or EU residents, keep old listings online for months and put useful filters behind paywalls. IndiaOK lists remote data engineering, analyst, data science and BI roles open to people living in India. It’s free to use. Every result quotes the employer’s location field or the sentence explaining who can apply.
 
 > Screenshot placeholder — IndiaOK job index with eligibility evidence and filters.
 
@@ -41,16 +41,19 @@ The verifier reports the posting count per board, flags empty boards for review 
 | Source | Employer identifier |
 | --- | --- |
 | [Greenhouse](https://developers.greenhouse.io/job-board.html) | Public board token |
-| [Lever](https://github.com/lever/postings-api) | Site name on jobs.lever.co |
+| [Lever](https://github.com/lever/postings-api) | Site name on jobs.lever.co (`lever`) or jobs.eu.lever.co (`lever_eu`) |
 | [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) | Job board name |
 | [Workable](https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page) | Public account subdomain |
 | [SmartRecruiters](https://developers.smartrecruiters.com/reference/v1listpostings) | Company identifier, preserving case |
+| [Pinpoint](https://help.pinpoint.support/en/articles/5878344-how-to-list-pinpoint-jobs-on-any-website) | Subdomain before .pinpointhq.com |
+| [Recruitee](https://support.recruitee.com/en/articles/8213076-faq-api) | Subdomain before .recruitee.com |
+| [Personio](https://developer.personio.de/v1.0/reference/get_xml) | Subdomain before .jobs.personio.de |
 
-All five integrations work with public employer data without credentials. SmartRecruiters requests only public remote postings in India, then loads their details. An authorized [SmartRecruiters API key](https://developers.smartrecruiters.com/docs/authentication-api-key) can optionally be supplied through `SMARTRECRUITERS_API_KEY` in the Python process. Never put it in the site or Git. Workable repeats a posting per country, so its adapter groups matching shortcodes before classification.
+All eight systems offer public employer feeds. No account or API key is required for these endpoints. SmartRecruiters requests only public remote postings in India, then loads their details. An authorized [SmartRecruiters API key](https://developers.smartrecruiters.com/docs/authentication-api-key) can optionally be supplied through `SMARTRECRUITERS_API_KEY` in the Python process. Never put it in the site or Git. Workable repeats a posting per country, so its adapter groups matching shortcodes before classification. Pinpoint publishes workplace details in JSON and dates via RSS. We join them by job ID and flag incomplete feeds rather than assuming an old opening is new. Recruitee and Personio use employer XML feeds.
 
 ## Eligibility and limits
 
-[Title rules](titles.yaml) are case-insensitive. Exclusions win. The [classifier](indiaok/eligibility.py) looks for a remote-work signal in the posting or a structured field, checks explicit restrictions, and records a literal excerpt of up to 200 characters from the visible text.
+[Title rules](titles.yaml) are case-insensitive. The four role filters can overlap. A listing tagged for both analysts and engineers appears once in the combined results. The rules require a matching role in the description for ambiguous titles such as “Data Specialist”. Exclusions win. The [classifier](indiaok/eligibility.py) looks for a remote-work signal in the posting or a structured field, checks explicit restrictions, and records a literal excerpt of up to 200 characters from the visible text.
 
 | Result | Meaning |
 | --- | --- |
@@ -65,14 +68,14 @@ All five integrations work with public employer data without credentials. SmartR
 
 `python -m indiaok.run` updates `indiaok.sqlite3` by source, company slug and posting ID. Preserve this file between runs. All postings, including non-data and rejected ones, retain first and last sighting times. A successful feed closes missing roles. A failed board is hidden for that run without changing its history. Network calls use timeouts, pauses and bounded retries with backoff.
 
-Public jobs must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. A missing date falls back to first seen. Edits never reset the clock. “New today” uses Indian Standard Time.
+Public jobs must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. Lever and Personio supply a creation timestamp. For other boards we use the publication date when present. A missing date falls back to first seen. Edits never reset the clock. “New today” uses Indian Standard Time.
 
 - `site/data/jobs.json` contains only eligible public cards, skills and short employer excerpts.
-- `site/data/meta.json` records UTC run time, board counts, failures, unique postings, title matches, eligibility totals and displayed jobs.
+- `site/data/meta.json` records UTC run time, board counts, failures, unique postings, title matches, eligibility totals and displayed jobs. For a breakdown after the date checks, `recent_data_jobs` equals `recent_excluded` + `recent_unclear` + `jobs_shown`.
 
 ## Searching and tailoring
 
-Filter by age, eligibility or title seniority. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
+Choose one or more roles and seniority levels, plus the posting age and eligibility. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
 
 **Tailor résumé** compares pasted text against editable terms from the job. It surfaces matching lines and puts relevant bullets first within each contiguous list. It preserves the rest of the history. Check the editable draft, then download text or print to PDF. This is a keyword comparison. Confirm your qualifications before applying. Résumé text stays in the tab until the dialog closes. There is no upload, account or external AI service.
 

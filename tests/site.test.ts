@@ -7,6 +7,7 @@ const now = Date.parse("2026-12-13T10:00:00Z")
 const age = (n: number) => new Date(now - day * n).toISOString()
 const a: Job = {
   id: "a",
+  roles: ["engineering", "analyst"],
   company: "Demo",
   title: "Lead Data Engineer",
   eligibility: "india_ok",
@@ -23,6 +24,7 @@ const a: Job = {
 const b: Job = {
   ...a,
   id: "b",
+  roles: ["science"],
   company: "Beta",
   title: "Senior Data Engineer",
   eligibility: "region_ok",
@@ -42,6 +44,13 @@ test("shareable search, eligibility, seniority and age", () => {
 test("local statuses", () => {
   assert.deepEqual(filter("view=saved"), [a])
   assert.deepEqual(filter("view=applied"), [b])
+})
+test("role filters support one or more roles without duplicating a mixed job", () => {
+  assert.deepEqual(filter("role=analyst"), [a])
+  assert.deepEqual(filter("role=science&role=engineering"), [b, a])
+  assert.deepEqual(filter("role=engineering&role=analyst&level=lead"), [a])
+  assert.deepEqual(filter("role=bi"), [])
+  assert.deepEqual(filter("level=senior&level=lead"), [b, a])
 })
 test("stale snapshots and expired postings disappear", () => {
   assert.deepEqual(

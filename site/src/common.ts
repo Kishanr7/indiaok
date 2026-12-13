@@ -1,6 +1,4 @@
-import "@fontsource-variable/dm-sans"
-import "@fontsource-variable/source-serif-4"
-import "@fontsource-variable/source-serif-4/wght-italic.css"
+import "@fontsource-variable/inter"
 import {
   ArrowUpRight,
   Bookmark,
@@ -79,10 +77,10 @@ export function layout() {
   $("header").innerHTML = `<div class="wrap masthead">
     <a href="/" class="brand" aria-label="IndiaOK home"><img alt="" width="34" height="34" src="${mark}">India<span>OK</span></a>
     <nav aria-label="Main">
-      <a href="/" ${current("jobs")}>Jobs</a>
+      <a href="/" ${current("jobs")}>All jobs</a>
       <a href="/?view=saved" ${current("saved")}>${icon("save")}Saved</a>
       <a href="/?view=applied" ${current("applied")}>${icon("applied")}Applied</a>
-      <a href="/about/" ${current("about")}>About</a>
+      <a class="about-link" href="/about/" ${current("about")}>About</a>
     </nav>
     <button class="icon theme" id="theme"></button>
   </div>`

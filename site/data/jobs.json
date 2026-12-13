@@ -66,7 +66,9 @@
       "Data pipelines",
       "Delta Lake",
       "Git",
-      "CI/CD"
+      "CI/CD",
+      "Machine learning",
+      "MLflow"
     ],
     "conditions": [
       "Core Technology: 5+ years of hands-on experience in data engineering, specifically with Azure Databricks or AWS Databricks."
@@ -88,7 +90,13 @@
     "roles": [
       "science"
     ],
-    "skills": [],
+    "skills": [
+      "Statistics",
+      "Forecasting",
+      "A/B tests",
+      "Econometrics",
+      "Data structures"
+    ],
     "conditions": [],
     "salary": ""
   },
@@ -110,6 +118,8 @@
     "skills": [
       "Python",
       "SQL",
+      "Machine learning",
+      "Forecasting",
       "Spark",
       "PySpark",
       "Databricks",
@@ -117,11 +127,14 @@
       "AWS",
       "Azure",
       "S3",
-      "Fabric",
       "Power BI",
       "Data quality",
       "Delta Lake",
       "CI/CD",
+      "A/B testing",
+      "NLP",
+      "MLflow",
+      "Microsoft Fabric",
       "Jira"
     ],
     "conditions": [
@@ -155,7 +168,9 @@
       "Data quality",
       "Data pipelines"
     ],
-    "conditions": [],
+    "conditions": [
+      "5 to 8 years of experience"
+    ],
     "salary": ""
   },
   {
@@ -181,7 +196,8 @@
       "ETL",
       "Data modeling",
       "Data governance",
-      "Data pipelines"
+      "Data pipelines",
+      "SSIS"
     ],
     "conditions": [
       "4+ years of experience working as a Data Engineer"
@@ -279,13 +295,13 @@
     ],
     "skills": [
       "SQL",
+      "Power BI",
+      "Excel",
       "Spark",
       "PySpark",
       "Databricks",
       "Azure",
       "S3",
-      "Power BI",
-      "Excel",
       "Data governance",
       "Data quality",
       "Delta Lake"
@@ -314,6 +330,8 @@
     "skills": [
       "Python",
       "SQL",
+      "Machine learning",
+      "Statistics",
       "Spark",
       "Hive",
       "AWS",
@@ -343,6 +361,9 @@
     "skills": [
       "Python",
       "SQL",
+      "Machine learning",
+      "Statistics",
+      "Forecasting",
       "Spark",
       "PySpark",
       "Databricks",
@@ -379,12 +400,13 @@
       "Hadoop",
       "NoSQL",
       "Azure",
-      "Fabric",
       "ETL",
       "Data modeling",
       "Data governance",
       "Data quality",
-      "Data pipelines"
+      "Data pipelines",
+      "Microsoft Fabric",
+      "SSIS"
     ],
     "conditions": [
       "Flexibility regarding working hours."
@@ -408,13 +430,13 @@
       "analyst"
     ],
     "skills": [
-      "Python",
       "SQL",
-      "Spark",
       "Power BI",
       "Tableau",
-      "Looker",
       "Excel",
+      "Looker",
+      "Python",
+      "Spark",
       "Data modeling",
       "Data quality",
       "Data pipelines"

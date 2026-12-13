@@ -14,6 +14,18 @@ JOB = Job("a", "Example", "Data Engineer", "Remote", "", "https://example.org/a"
 def test_working_conditions() -> None:
     lines = ["Working Hours: U.S. Business Hours", "4+ years of experience as a data engineer"]
     assert conditions("\n".join(lines)) == lines
+    assert conditions("5 to 8 years of experience " + "in data " * 35) == [
+        "5 to 8 years of experience"
+    ]
+
+
+def test_new_role_skills() -> None:
+    assert extract("Spark, SQL, Power BI, DAX", ["bi"])[:3] == ["SQL", "Power BI", "DAX"]
+    assert extract("Statistics, forecasting and A/B tests", ["science"]) == [
+        "Statistics",
+        "Forecasting",
+        "A/B tests",
+    ]
 
 
 @pytest.mark.parametrize(
