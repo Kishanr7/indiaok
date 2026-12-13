@@ -1,0 +1,53 @@
+# One public employer board per entry. Check changes with scripts/verify_companies.py.
+- {name: Airbnb, ats: greenhouse, slug: airbnb}
+- {name: AlphaSense, ats: greenhouse, slug: alphasense}
+- {name: Canonical, ats: greenhouse, slug: canonical}
+- {name: Cloudflare, ats: greenhouse, slug: cloudflare}
+- {name: Coinbase, ats: greenhouse, slug: coinbase}
+- {name: DataCamp, ats: greenhouse, slug: datacamp}
+- {name: Databricks, ats: greenhouse, slug: databricks}
+- {name: Dataiku, ats: greenhouse, slug: dataiku}
+- {name: Elastic, ats: greenhouse, slug: elastic}
+- {name: Fivetran, ats: greenhouse, slug: fivetran}
+- {name: GitLab, ats: greenhouse, slug: gitlab}
+- {name: Glean, ats: greenhouse, slug: gleanwork}
+- {name: HackerRank, ats: greenhouse, slug: hackerrank}
+- {name: Instacart, ats: greenhouse, slug: instacart}
+- {name: Jumio, ats: greenhouse, slug: jumio}
+- {name: Komodo Health, ats: greenhouse, slug: komodohealth}
+- {name: Modern Health, ats: greenhouse, slug: modernhealth}
+- {name: Natera, ats: greenhouse, slug: natera}
+- {name: Okta, ats: greenhouse, slug: okta}
+- {name: phData, ats: greenhouse, slug: phdata}
+- {name: Precision Medicine Group, ats: greenhouse, slug: precisionmedicinegroup}
+- {name: Reddit, ats: greenhouse, slug: reddit}
+- {name: Samsara, ats: greenhouse, slug: samsara}
+- {name: Twilio, ats: greenhouse, slug: twilio}
+- {name: Workato, ats: greenhouse, slug: workato}
+- {name: Zscaler, ats: greenhouse, slug: zscaler}
+- {name: CI&T, ats: lever, slug: ciandt}
+- {name: JumpCloud, ats: lever, slug: jumpcloud}
+- {name: Netomi, ats: lever, slug: netomi}
+- {name: Veeva Systems, ats: lever, slug: veeva}
+- {name: ClickHouse, ats: ashby, slug: clickhouse}
+- {name: Cohere, ats: ashby, slug: cohere}
+- {name: Cribl, ats: ashby, slug: cribl}
+- {name: ElevenLabs, ats: ashby, slug: elevenlabs}
+- {name: Headway, ats: ashby, slug: headway}
+- {name: LiveKit, ats: ashby, slug: livekit}
+- {name: Lovable, ats: ashby, slug: lovable}
+- {name: Notion, ats: ashby, slug: notion}
+- {name: OpenAI, ats: ashby, slug: openai}
+- {name: Supabase, ats: ashby, slug: supabase}
+- {name: Capgemini, ats: workable, slug: capgemini-insurance}
+- {name: CXG, ats: workable, slug: cxg}
+- {name: Mindera, ats: workable, slug: minderacraft}
+- {name: Mrsool, ats: workable, slug: mrsool-3}
+- {name: Pavago, ats: workable, slug: pavago}
+- {name: Proximity Works, ats: workable, slug: prox-works}
+- {name: Sago, ats: workable, slug: sago-group}
+- {name: Tiger Analytics, ats: workable, slug: tiger-analytics}
+- {name: V4C.ai, ats: workable, slug: v4c}
+- {name: Endava, ats: smartrecruiters, slug: Endava}
+- {name: IntegriChain, ats: smartrecruiters, slug: IntegriChain1}
+- {name: Lifted, ats: smartrecruiters, slug: LiftedanUpworkCompany}

@@ -1,0 +1,9 @@
+{
+  "meta": {"total": 1},
+  "jobs": [{
+    "id": 123, "title": "Senior Data Engineer", "location": {"name":"Remote - India"},
+    "content": "&lt;p&gt;Build &lt;strong&gt;SQL&lt;/strong&gt; pipelines &amp;amp; models.&lt;/p&gt;&lt;p&gt;Apply today.&lt;/p&gt;",
+    "first_published": "2026-11-03T08:00:00-05:00", "updated_at":"2026-11-20T08:00:00-05:00",
+    "absolute_url":"https://boards.greenhouse.io/example/jobs/123"
+  }]
+}

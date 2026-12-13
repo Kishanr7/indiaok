@@ -1,0 +1,13 @@
+include:
+  - data engineer
+  - analytics engineer
+  - data platform
+  - ETL
+  - data infrastructure
+  - big data
+  - BI engineer
+exclude:
+  - manager of sales data
+  - technical recruiter
+  - account executive
+  - sales representative

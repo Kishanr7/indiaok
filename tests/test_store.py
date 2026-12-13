@@ -1,0 +1,98 @@
+import json
+import sqlite3
+from contextlib import closing
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from indiaok.models import Company, Job
+from indiaok.run import run
+from indiaok.store import SCHEMA, export, ingest
+from indiaok.titles import Titles
+
+BOARD = Company("Demo", "greenhouse", "demo")
+OTHER = Company("Other", "greenhouse", "other")
+NOW = datetime(2026, 12, 13, 10, tzinfo=UTC)
+JOB = Job(
+    "1",
+    "Demo",
+    "Data Engineer",
+    "Remote, India",
+    "SQL and Spark",
+    "https://example.org/jobs/1",
+    None,
+    "greenhouse",
+)
+
+
+def test_company_closure_reopening_and_first_seen(tmp_path: Path) -> None:
+    titles = Titles()
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(SCHEMA)
+        ingest(db, BOARD, [JOB], NOW, titles)
+        ingest(db, OTHER, [replace(JOB, company=OTHER.name)], NOW, titles)
+        later = NOW + timedelta(hours=1)
+        ingest(db, BOARD, [], later, titles)
+        assert db.execute("SELECT slug,is_open FROM jobs ORDER BY slug").fetchall() == [
+            ("demo", 0),
+            ("other", 1),
+        ]
+        assert (
+            db.execute("SELECT last_seen_at FROM jobs WHERE slug='demo'").fetchone()[0]
+            == NOW.isoformat()
+        )
+        ingest(db, BOARD, [replace(JOB, title="Lead Data Engineer")], later, titles)
+        assert db.execute(
+            "SELECT title,first_seen_at,last_seen_at,is_open FROM jobs WHERE slug='demo'"
+        ).fetchone() == ("Lead Data Engineer", NOW.isoformat(), later.isoformat(), 1)
+        assert export(db, tmp_path, later, 1, [])["jobs_shown"] == 1
+        old = NOW + timedelta(days=31)
+        ingest(db, BOARD, [JOB], old, titles)
+        assert export(db, tmp_path, old, 1, [])["jobs_shown"] == 0
+
+
+def test_visibility_and_audit(tmp_path: Path) -> None:
+    jobs = [
+        JOB,
+        replace(JOB, id="2", posted_at=NOW - timedelta(days=31)),
+        replace(JOB, id="3", location="Remote, USA"),
+        replace(JOB, id="4", location="Remote"),
+        replace(JOB, id="5", title="Writer"),
+        replace(JOB, id="6", deadline=NOW),
+        replace(JOB, id="7", posted_at=NOW + timedelta(days=1)),
+        replace(JOB, id="8", location="Remote, APAC", posted_at=NOW - timedelta(days=30)),
+    ]
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(SCHEMA)
+        ingest(db, BOARD, jobs, NOW, Titles())
+        meta = export(db, tmp_path, NOW, 1, [])
+    assert (meta["jobs_found"], meta["data_jobs"], meta["jobs_shown"], meta["new_today"]) == (
+        8,
+        7,
+        2,
+        1,
+    )
+    assert meta["eligibility"] == {"india_ok": 4, "region_ok": 1, "unclear": 1, "excluded": 1}
+    first, second = json.loads((tmp_path / "jobs.json").read_text())
+    assert first["skills"] == ["SQL", "Spark"] and "description" not in first
+    assert second["evidence"] == "Remote, APAC"
+
+
+def test_failed_feed_keeps_history_but_hides_jobs(tmp_path: Path) -> None:
+    path = tmp_path / "db.sqlite3"
+    with (
+        patch("indiaok.run.companies", return_value=[BOARD, OTHER]),
+        patch("indiaok.sources.time.sleep"),
+        patch(
+            "indiaok.sources.fetch",
+            side_effect=[[JOB], [], TimeoutError("offline"), [replace(JOB, company=OTHER.name)]],
+        ),
+    ):
+        run(path, tmp_path)
+        meta = run(path, tmp_path)
+    assert meta["failures"] == [{"company": "Demo", "error": "TimeoutError: offline"}]
+    assert meta["jobs_shown"] == 1
+    assert json.loads((tmp_path / "jobs.json").read_text())[0]["company"] == OTHER.name
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT count(*) FROM jobs WHERE is_open").fetchone() == (2,)

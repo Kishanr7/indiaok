@@ -1,0 +1,114 @@
+"""Only the posting's location or an explicit hiring sentence can grant access."""
+
+import re
+
+from .models import Eligibility, Job
+
+INDIA = re.compile(
+    r"\b(India|Bengaluru|Bangalore|Hyderabad|Pune|Chennai|Mumbai|Delhi|Gurugram|Noida)\b", re.I
+)
+REGION = re.compile(
+    r"\b(world[ -]?wide|global(?:ly)?|APAC|Asia[- /–]?Pacific|anywhere|any time\s?zone|all time\s?zones)\b",
+    re.I,
+)
+REMOTE = re.compile(
+    r"\b(remote(?:ly)?|work from home|home[- ]based|WFH|work from anywhere|fully distributed)\b",
+    re.I,
+)
+OFFICE = re.compile(
+    r"\b(hybrid|on[- ]?site|in[- ]office|office[- ]based|non[- ]remote|not (?:a )?remote)\b", re.I
+)
+FOREIGN = (
+    r"(?:U\.?S\.?(?:A\.?)?|United States(?: of America)?|Canada|Canadian|U\.?K\.?|"
+    r"United Kingdom|Britain|Australia|New Zealand|Singapore|Japan|Philippines|Pakistan|"
+    r"Indonesia|Malaysia|Thailand|China|Korea|Vietnam|Bangladesh|Taiwan|Hong Kong|"
+    r"Europe(?:an)?|EU|EMEA|LATAM|South America|North America|Latin America|Americas?|"
+    r"Germany|France|Ireland|Spain|Portugal|Poland|Netherlands|Italy|Sweden|Switzerland|"
+    r"Romania|Ukraine|Brazil|Mexico|Argentina|Colombia|Chile|Africa|Nigeria|Kenya|"
+    r"South Africa|Israel|UAE|Dubai|London|New York|California|Texas|San Francisco|"
+    r"Toronto|Berlin|England|Great Britain|Russia|Turkey|PHL|ANZ|DACH|EEA)"
+)
+OTHER = re.compile(rf"\b{FOREIGN}\b", re.I)
+BLOCK = re.compile(
+    r"\b(?:except|exclud(?:es?|ing)|outside(?: of)?|not (?:available |open )?(?:to |in |from )?|"
+    r"cannot (?:hire|work) (?:in|from) )\s*(?:candidates (?:in|from) )?(?:India|APAC)\b|"
+    r"\bIndia (?:is )?(?:excluded|not (?:eligible|supported|allowed))\b|"
+    rf"\b{FOREIGN}[- ](?:only|based only|residents? only|citizens? only|work authori[sz]ation|citizenship)|"
+    rf"\b(?:authori[sz]ed|eligible|authori[sz]ation|right|permission) to work in (?:the )?{FOREIGN}\b|"
+    rf"\b(?:only|must|need to|required to|have to|should)\b.{{0,45}}"
+    rf"\b(?:in|within|from|of|across) (?:the )?{FOREIGN}\b|"
+    rf"\b(?:hiring|open to|restricted to|limited to|reside in|role is based in|can be filled in|"
+    rf"remote (?:in|from|within))\s+(?:candidates? (?:in|from) )?(?:the )?{FOREIGN}\b|"
+    r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|must (?:work|be) (?:on[- ]?site|in (?:the )?office)|"
+    r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|hybrid work (?:model|schedule))\b",
+    re.I,
+)
+HIRING = re.compile(
+    r"\b(?:candidate[s]?|applicants?|applications?|hiring|we hire|can (?:live|work)|"
+    r"must (?:live|reside|be based)|based (?:in|anywhere)|open to|work from|location|"
+    r"remote (?:from|in|within|across|worldwide|anywhere)|fully remote|this (?:role|position|job))\b",
+    re.I,
+)
+GENERIC = re.compile(
+    r"\b(?:customers?|clients?|offices?|users?|serving|headquartered|team members?|colleagues|global team|global business)\b",
+    re.I,
+)
+NEUTRAL = re.compile(
+    r"[\s,|()/:\-–—]*(?:fully |100% )?(?:remote|work from home|home[- ]based|WFH)?[\s,|()/:\-–—]*",
+    re.I,
+)
+SENTENCES = re.compile(r"\n+|(?<!\b[A-Z]\.)(?<=[.!?])\s+")
+
+
+def _quote(line: str, match: re.Match[str] | None = None) -> str:
+    # Keep an exact substring even when a long sentence places evidence near the end.
+    start = max(0, match.end() - 180) if match and len(line) > 200 else 0
+    return line[start : start + 200].strip()
+
+
+def classify(job: Job) -> tuple[Eligibility, str]:
+    locations = [text.strip() for text in (job.location, *job.other_locations) if text.strip()]
+    if job.workplace in {"hybrid", "onsite", "on-site", "on_site"}:
+        return "excluded", _quote(job.workplace)
+    for line in [*locations, job.title]:
+        if match := OFFICE.search(line) or BLOCK.search(line):
+            return "excluded", _quote(line, match)
+
+    direct = next((s for s in locations if INDIA.search(s)), None)
+    broad = next((s for s in locations if REGION.search(s)), None)
+    if not direct:
+        for line in locations:
+            if match := OTHER.search(line):
+                return "excluded", _quote(line, match)
+        # A specific location such as "Remote - Helsinki" cannot be overridden by boilerplate.
+        if not broad and any(not NEUTRAL.fullmatch(s) for s in locations):
+            return "unclear", _quote(locations[0])
+
+    remote = job.workplace == "remote" or any(REMOTE.search(s) for s in [*locations, job.title])
+    for raw in SENTENCES.split(job.description):
+        line = raw.strip()
+        if not line:
+            continue
+        if match := BLOCK.search(line):
+            return "excluded", _quote(line, match)
+        if not HIRING.search(line) or GENERIC.search(line):
+            continue
+        if OTHER.search(line) and not INDIA.search(line):
+            if re.search(
+                r"\b(?:located in|based in|residents of|locations?:|reside in)\b", line, re.I
+            ):
+                return "excluded", _quote(line)
+            continue
+        if REMOTE.search(line) and not re.search(
+            r"\bremote[- ]first (?:company|culture|team)\b", line, re.I
+        ):
+            remote = True
+        if not direct and (match := INDIA.search(line)):
+            direct = _quote(line, match)
+        if not broad and (match := REGION.search(line)):
+            broad = _quote(line, match)
+    if remote and direct:
+        return "india_ok", _quote(direct, INDIA.search(direct))
+    if remote and broad:
+        return "region_ok", _quote(broad, REGION.search(broad))
+    return "unclear", ""

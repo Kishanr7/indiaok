@@ -1,0 +1,7 @@
+{
+  "id":"101", "name":"ETL Developer", "active":true, "visibility":"PUBLIC",
+  "location":{"fullLocation":"Pune, MH, India","remote":true,"hybrid":false},
+  "releasedDate":"2026-11-29T15:30:00Z",
+  "postingUrl":"https://jobs.smartrecruiters.com/example/101",
+  "jobAd":{"sections":{"jobDescription":{"text":"<p>Build data pipelines.</p>"}}}
+}

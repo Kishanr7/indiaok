@@ -1,0 +1,8 @@
+{"jobs":[
+  {"id":"xyz", "title":"Data Platform Engineer", "location":"APAC", "isRemote":true, "isListed":true,
+    "secondaryLocations":[{"location":"Remote - India"}],
+    "publishedAt":"2026-12-03T14:30:00Z", "descriptionPlain":"Remote across APAC.",
+    "jobUrl":"https://jobs.ashbyhq.com/example/xyz","applyUrl":"https://jobs.ashbyhq.com/example/xyz/application",
+    "compensation":{"compensationTierSummary":"₹20L – ₹30L"}},
+  {"id":"hidden","isListed":false}
+]}

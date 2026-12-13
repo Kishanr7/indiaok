@@ -1,0 +1,7 @@
+[{
+  "id": "a1", "text": "Analytics Engineer", "createdAt": 1775001600000,
+  "workplaceType": "remote", "categories": {"location": "United States", "allLocations": ["United States","India"], "commitment": "Full-time"},
+  "descriptionPlain":"Build dbt models.", "lists":[{"text":"Skills","content":"<li>Experience in Python</li>"}],
+  "additionalPlain":"Candidates may work from India.",
+  "hostedUrl":"https://jobs.lever.co/example/a1","applyUrl":"https://jobs.lever.co/example/a1/apply"
+}]

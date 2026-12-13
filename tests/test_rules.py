@@ -1,0 +1,150 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from indiaok.eligibility import classify
+from indiaok.models import Job
+from indiaok.skills import extract
+from indiaok.titles import Titles
+
+JOB = Job("a", "Example", "Data Engineer", "Remote", "", "https://example.org/a", None, "ashby")
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("Remote - India", "india_ok"),
+        ("India (Remote)", "india_ok"),
+        ("India • Work from home", "india_ok"),
+        ("Remote, Bengaluru", "india_ok"),
+        ("Remote in Mumbai, India", "india_ok"),
+        ("WFH | Hyderabad", "india_ok"),
+        ("Home-based, Delhi", "india_ok"),
+        ("India / Singapore (Remote)", "india_ok"),
+        ("Home based - Worldwide", "region_ok"),
+        ("Remote – APAC", "region_ok"),
+        ("Remote: Asia Pacific", "region_ok"),
+        ("Remote, Global", "region_ok"),
+        ("100% remote, anywhere", "region_ok"),
+        ("Fully remote (any time zone)", "region_ok"),
+        ("Remote / Any timezone", "region_ok"),
+        ("Remote, all timezones", "region_ok"),
+        ("Remote, US only", "excluded"),
+        ("Remote - Canada", "excluded"),
+        ("Remote anywhere in Europe", "excluded"),
+        ("EU residents only", "excluded"),
+        ("Remote - EMEA", "excluded"),
+        ("Remote - LATAM", "excluded"),
+        ("Remote - Australia & New Zealand", "excluded"),
+        ("Remote worldwide except India", "excluded"),
+        ("Remote APAC (Singapore only)", "excluded"),
+        ("Bengaluru, India (Hybrid)", "excluded"),
+        ("On-site India", "excluded"),
+        ("India", "unclear"),
+        ("Remote", "unclear"),
+        ("Remote-first", "unclear"),
+        ("Global HQ", "unclear"),
+        ("", "unclear"),
+    ],
+)
+def test_locations(location: str, expected: str) -> None:
+    result, quote = classify(replace(JOB, location=location))
+    assert result == expected
+    if expected.endswith("_ok"):
+        assert quote == location
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Candidates must reside in the United States.", "excluded"),
+        ("US work authorization required.", "excluded"),
+        ("Candidates must be authorized to work in the U.S.", "excluded"),
+        ("Applicants must be based in Germany.", "excluded"),
+        ("This role can be filled in European, Middle East or American time zones.", "excluded"),
+        ("This role is hybrid.", "excluded"),
+        ("We cannot hire in India.", "excluded"),
+        ("India is not eligible.", "excluded"),
+        ("Applications are open to candidates based in India.", "india_ok"),
+        ("You can work from anywhere.", "region_ok"),
+        ("We hire globally.", "region_ok"),
+        ("Candidates may be based anywhere in APAC.", "region_ok"),
+        ("Our clients are based in India.", "unclear"),
+        ("Join our global team of engineers.", "unclear"),
+        ("We have offices in India and Japan.", "unclear"),
+        ("This role works with our global customers.", "unclear"),
+    ],
+)
+def test_description(text: str, expected: str) -> None:
+    status, quote = classify(replace(JOB, description=f"Join us. {text} Build pipelines."))
+    assert status == expected
+    if status.endswith("_ok"):
+        assert quote == text
+
+
+def test_veto_overrides_worldwide_and_india() -> None:
+    line = "Applicants must be based in Canada."
+    assert classify(
+        replace(JOB, location="Remote worldwide", description="We hire in India. " + line)
+    ) == ("excluded", line)
+    assert (
+        classify(replace(JOB, location="Remote - UK", description="We hire globally."))[0]
+        == "excluded"
+    )
+    assert (
+        classify(replace(JOB, location="India", workplace="hybrid", description="Fully remote."))[0]
+        == "excluded"
+    )
+
+
+def test_long_evidence_is_literal() -> None:
+    description = "We are hiring " + ("great " * 50) + "candidates based in India."
+    status, quote = classify(replace(JOB, description=description))
+    assert status == "india_ok" and quote in description and "India" in quote and len(quote) <= 200
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Senior Data Engineer",
+        "Analytics Engineer II",
+        "Data Platform Lead",
+        "ETL Developer",
+        "Data Infrastructure",
+        "Big Data Architect",
+        "BI ENGINEER",
+        "VP, Data Engineering",
+        "Data-Engineer",
+    ],
+)
+def test_titles(title: str) -> None:
+    assert Titles().matches(title)
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Manager of Sales Data Engineering",
+        "Metadata Engineer",
+        "BI Analyst",
+        "Software Engineer",
+        "Petland",
+        "Data Scientist",
+    ],
+)
+def test_non_data(title: str) -> None:
+    assert not Titles().matches(title)
+
+
+def test_config(tmp_path: Path) -> None:
+    path = tmp_path / "titles.yaml"
+    path.write_text("include: [Analyst]\nexclude: [Sales Analyst]", encoding="utf-8")
+    titles = Titles(path)
+    assert titles.matches("Analyst") and not titles.matches("Sales Analyst")
+    assert extract("Power BI, SQL, PySpark, NoSQL. We go fast.") == [
+        "SQL",
+        "PySpark",
+        "NoSQL",
+        "Power BI",
+    ]
