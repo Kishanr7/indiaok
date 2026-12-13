@@ -1,7 +1,9 @@
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from defusedxml.ElementTree import fromstring, parse
@@ -10,20 +12,89 @@ from indiaok.eligibility import classify
 from indiaok.models import Company
 from indiaok.sources import (
     ashby,
+    breezy,
     fetch,
     get_json,
     greenhouse,
     jazzhr,
     lever,
+    manatal,
     personio,
     pinpoint,
     recruitee,
+    rippling,
     smartrecruiters,
     teamtailor,
     workable,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_breezy_only_includes_fully_remote_locations() -> None:
+    board = Company("Example", "breezy", "example")
+    rows = sample("breezy")
+    with patch("indiaok.sources.get_json", return_value=rows) as request:
+        (job,) = fetch(board)
+    request.assert_called_once_with("https://example.breezy.hr/json?verbose=true")
+    assert job.description == "Develop dbt models."
+    assert job.posted_at and job.posted_at.day == 1
+    assert classify(job) == ("india_ok", "India")
+    places = rows[0]["locations"]
+    places[0]["remote_details"]["value"] = "remote"
+    places[1]["remote_details"]["value"] = "hybrid"
+    (abroad,) = breezy.parse(board, rows)
+    assert classify(abroad)[0] == "excluded"
+    rows[0]["locations"] = [places[1]]
+    (hybrid,) = breezy.parse(board, rows)
+    assert hybrid.workplace == "hybrid" and classify(hybrid)[0] == "excluded"
+    rows[0]["published_date"] = None
+    with pytest.raises(ValueError, match="publication date"):
+        breezy.parse(board, rows)
+
+
+def test_rippling_uses_one_detail_per_posting_and_skips_unlisted_jobs() -> None:
+    board = Company("Example", "rippling", "example")
+    data = sample("rippling")
+    detail = data["detail"]
+    with patch("indiaok.sources.rippling.time.sleep"):
+        get = MagicMock(side_effect=[data["board"], detail])
+        (job,) = rippling.fetch(board, get)
+        assert get.call_count == 2
+        assert get.call_args.args[0].endswith("/example/jobs/abc")
+        assert classify(job) == ("india_ok", "Remote (India)")
+        assert job.posted_at and job.posted_at.hour == 10
+        assert job.description == "Build data pipelines.\nOur story"
+        detail["unlistedFromSearch"] = True
+        assert rippling.fetch(board, MagicMock(side_effect=[data["board"], detail])) == []
+        detail["uuid"] = "different"
+        with pytest.raises(ValueError, match="Mismatched"):
+            rippling.fetch(board, MagicMock(side_effect=[data["board"], detail]))
+
+
+def test_manatal_bounds_creation_time_and_checks_all_pages() -> None:
+    board = Company("Example", "manatal", "example")
+    data = sample("manatal")
+    first = {**data, "count": 2, "next": "https://another.example/untrusted"}
+    row = {**data["results"][0], "id": 124, "hash": "XY123", "is_remote": False}
+    last = {**data, "count": 2, "results": [row]}
+    get = MagicMock(side_effect=[first, last])
+    with patch("indiaok.sources.manatal.time.sleep"):
+        now = datetime.now(UTC)
+        remote, onsite = manatal.fetch(board, get)
+        page1, page2 = [urlparse(call.args[0]) for call in get.call_args_list]
+        assert page2.hostname == "api.manatal.com" and "page=2" in page2.query
+        start = parse_qs(page1.query)["created_at__gte"][0]
+        assert parse_qs(page2.query)["created_at__gte"] == [start]
+        assert abs((now - datetime.fromisoformat(start) - timedelta(days=30)).total_seconds()) < 2
+        assert remote.posted_at is None
+        assert remote.apply_url == "https://www.careers-page.com/example/job/ABCD2345"
+        assert classify(remote) == ("india_ok", "Bengaluru, Karnataka, India")
+        assert classify(onsite)[0] == "excluded"
+        with pytest.raises(ValueError, match="Incomplete"):
+            manatal.fetch(board, MagicMock(return_value=last))
+        with pytest.raises(ValueError, match="Overlapping"):
+            manatal.fetch(board, MagicMock(side_effect=[first, first]))
 
 
 def test_jazzhr_open_only_without_inventing_a_publication_date() -> None:

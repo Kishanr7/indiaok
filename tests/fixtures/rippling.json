@@ -1,0 +1,16 @@
+{
+  "board": [
+    {"uuid": "abc", "workLocation": {"label": "Remote (India)"}},
+    {"uuid": "abc", "workLocation": {"label": "Remote (Mumbai, India)"}},
+    {"uuid": "other", "workLocation": {"label": "New York"}}
+  ],
+  "detail": {
+    "uuid": "abc", "name": "Lead Data Engineer",
+    "createdOn": "2026-12-11T02:22:24-08:00",
+    "description": {"company": "<p>Our story</p>", "role": "<p>Build data pipelines.</p>"},
+    "workLocations": ["Remote (India)", "Remote (Mumbai, India)"],
+    "employmentType": {"id": "Salaried, full-time", "label": "SALARIED_FT"},
+    "url": "https://ats.rippling.com/example/jobs/abc",
+    "unlistedFromSearch": false
+  }
+}

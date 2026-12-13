@@ -86,6 +86,47 @@
     "location": "Bengaluru"
   },
   {
+    "company": "Forbes Advisor",
+    "title": "Data Engineering Manager",
+    "apply_url": "https://ats.rippling.com/forbes-advisor/jobs/46966c7d-897f-48f9-8469-010356d7abaf",
+    "posted_at": "2026-12-04T06:08:51.270000+00:00",
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "rippling",
+    "evidence": "",
+    "eligibility": "unclear",
+    "employment": "Salaried, full-time",
+    "deadline": null,
+    "id": "rippling:forbes-advisor:46966c7d-897f-48f9-8469-010356d7abaf",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Airflow",
+      "dbt",
+      "BigQuery",
+      "GCP",
+      "ELT",
+      "Data modeling",
+      "Data quality",
+      "Data pipelines",
+      "CI/CD"
+    ],
+    "conditions": [
+      "• 10+ years of total experience in data or software engineering, including 2+ years leading teams."
+    ],
+    "salary": "",
+    "location": "Chennai, India"
+  },
+  {
     "company": "Okta",
     "title": "Sr Product Analyst - Procure to Pay",
     "apply_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8420238",
@@ -135,7 +176,7 @@
       "region_ok": 0,
       "unclear": 54,
       "excluded": 142,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"

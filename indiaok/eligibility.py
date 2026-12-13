@@ -49,7 +49,10 @@ BLOCK = re.compile(
     rf"\bremote\s*[-,:–—(]\s*{FOREIGN}\b|"
     r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|must (?:work|be) (?:on[- ]?site|in (?:the )?office)|"
     r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|"
-    r"hybrid work(?:ing)? (?:model|schedule|arrangement)|LI[- ](?:HYBRID|ONSITE))\b",
+    r"hybrid work(?:ing)? (?:model|schedule|arrangement)|LI[- ](?:HYBRID|ONSITE)|"
+    r"(?:work (?:mode|model|location)|location|workplace|work arrangement)\s*[:\-–—]\s*"
+    r"(?:hybrid|on[- ]?site|work from (?:the )?office|WFO)|"
+    r"must work from (?:the )?office)\b|\((?:work from office|WFO|hybrid)\)",
     re.I,
 )
 UNSPECIFIED = re.compile(

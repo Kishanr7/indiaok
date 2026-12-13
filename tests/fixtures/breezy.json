@@ -1,0 +1,13 @@
+[
+  {
+    "id": "abc123", "name": "Analytics Engineer",
+    "url": "https://example.breezy.hr/p/abc123-analytics-engineer",
+    "published_date": "2026-12-01T16:00:00Z",
+    "description": "<p>Develop dbt models.</p>",
+    "type": {"name": "Full-Time"},
+    "locations": [
+      {"country": {"name": "France"}, "is_remote": true, "remote_details": {"value": "hybrid"}},
+      {"country": {"name": "India"}, "is_remote": true, "remote_details": {"value": "remote-location"}}
+    ]
+  }
+]

@@ -147,3 +147,32 @@
 - {name: Applied Computing, ats: teamtailor, slug: appliedcomputing}
 - {name: ELSA, ats: teamtailor, slug: elsa}
 - {name: Global University Systems, ats: teamtailor, slug: gusglobaluniversitysystems}
+- {name: Insurity, ats: greenhouse, slug: insurityindia}
+- {name: Cleo, ats: greenhouse, slug: cleoindia}
+- {name: Chainguard, ats: greenhouse, slug: chainguard}
+- {name: Zuora, ats: greenhouse, slug: zuora}
+- {name: Redis, ats: ashby, slug: Redis}
+- {name: Zyte, ats: workable, slug: zyte}
+- {name: Blend, ats: smartrecruiters, slug: blend360}
+- {name: John Snow Labs, ats: smartrecruiters, slug: johnsnowlabs}
+- {name: Sutherland, ats: smartrecruiters, slug: Sutherland}
+- {name: Unify Dots, ats: smartrecruiters, slug: unifydots}
+- {name: EVERSANA, ats: smartrecruiters, slug: EVERSANA1}
+- {name: Alphanumeric Systems, ats: breezy, slug: alphanumeric-systems}
+- {name: Anovia, ats: breezy, slug: anovia}
+- {name: Avyka, ats: breezy, slug: inorg-global}
+- {name: In All Media, ats: breezy, slug: inallmedia-llc}
+- {name: ISHIR, ats: breezy, slug: ishir}
+- {name: Manifest Health, ats: breezy, slug: atlasprimary}
+- {name: Netrix Global, ats: breezy, slug: netrix-global}
+- {name: Norima Consulting, ats: breezy, slug: norima-consulting}
+- {name: Solvative, ats: breezy, slug: solvative}
+- {name: Uvation, ats: breezy, slug: uvation}
+- {name: Zact, ats: breezy, slug: zact-inc}
+- {name: Aubrant Digital, ats: rippling, slug: epic-software}
+- {name: BayRock Labs, ats: rippling, slug: bayrock-labs}
+- {name: Forbes Advisor, ats: rippling, slug: forbes-advisor}
+- {name: Kline + Company, ats: rippling, slug: kline-company-inc}
+- {name: Logile, ats: rippling, slug: logile}
+- {name: Quilr, ats: rippling, slug: quilr-inc}
+- {name: Customertimes, ats: manatal, slug: customertimes}

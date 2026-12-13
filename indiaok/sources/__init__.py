@@ -17,12 +17,15 @@ from defusedxml.ElementTree import fromstring
 from ..models import Company, Job
 from . import (
     ashby,
+    breezy,
     greenhouse,
     jazzhr,
     lever,
+    manatal,
     personio,
     pinpoint,
     recruitee,
+    rippling,
     smartrecruiters,
     teamtailor,
     workable,
@@ -40,6 +43,9 @@ ADAPTERS = {
     "smartrecruiters": smartrecruiters,
     "jazzhr": jazzhr,
     "teamtailor": teamtailor,
+    "breezy": breezy,
+    "rippling": rippling,
+    "manatal": manatal,
 }
 
 
@@ -104,6 +110,10 @@ def get_xml(url: str) -> Element:
 
 
 def fetch(board: Company) -> list[Job]:
+    if board.ats == "rippling":
+        return rippling.fetch(board, get_json)
+    if board.ats == "manatal":
+        return manatal.fetch(board, get_json)
     if board.ats == "teamtailor":
         return teamtailor.fetch(board, get_xml)
     if board.ats == "smartrecruiters":

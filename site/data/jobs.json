@@ -1,5 +1,38 @@
 [
   {
+    "company": "Customertimes",
+    "title": "JR-235315 Data Engineer Junior/Middle",
+    "apply_url": "https://www.careers-page.com/customertimes/job/5W734R95",
+    "posted_at": null,
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "manatal",
+    "evidence": "Location: Remote, India",
+    "eligibility": "india_ok",
+    "employment": "Full time",
+    "deadline": null,
+    "id": "manatal:customertimes:4638443",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Spark",
+      "Databricks",
+      "Snowflake",
+      "Redshift"
+    ],
+    "conditions": [
+      "Typically have 2 years of prior relevant experience;"
+    ],
+    "salary": ""
+  },
+  {
     "company": "Fusemachines",
     "title": "Data Analyst - Looker",
     "apply_url": "https://jobs.fusemachines.com/apply/cZr22HDnl2/Data-Analyst-Looker",
@@ -12,11 +45,11 @@
     "deadline": null,
     "id": "jazzhr:fusemachines:job_20261130061034_HH51HYMFO2RRULXR",
     "history": {
-      "india_ok": 0,
+      "india_ok": 4,
       "region_ok": 0,
       "unclear": 0,
-      "excluded": 0,
-      "latest_india_ok": null
+      "excluded": 13,
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "analyst"
@@ -52,11 +85,11 @@
     "deadline": null,
     "id": "jazzhr:fusemachines:job_20261130062503_XYVQOAPUIFRMYDJY",
     "history": {
-      "india_ok": 0,
+      "india_ok": 4,
       "region_ok": 0,
       "unclear": 0,
-      "excluded": 0,
-      "latest_india_ok": null
+      "excluded": 13,
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "analyst"
@@ -95,11 +128,11 @@
     "deadline": null,
     "id": "jazzhr:fusemachines:job_20261130062812_EXYQS2GB7NNTULEV",
     "history": {
-      "india_ok": 0,
+      "india_ok": 4,
       "region_ok": 0,
       "unclear": 0,
-      "excluded": 0,
-      "latest_india_ok": null
+      "excluded": 13,
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -159,11 +192,11 @@
     "deadline": null,
     "id": "jazzhr:fusemachines:job_20261130063454_BOCFI5544BDW068M",
     "history": {
-      "india_ok": 0,
+      "india_ok": 4,
       "region_ok": 0,
       "unclear": 0,
-      "excluded": 0,
-      "latest_india_ok": null
+      "excluded": 13,
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -221,11 +254,11 @@
     "deadline": null,
     "id": "jazzhr:fusemachines:job_20261201094641_DMA96G0G1A8F7GH4",
     "history": {
-      "india_ok": 0,
+      "india_ok": 4,
       "region_ok": 0,
       "unclear": 0,
-      "excluded": 0,
-      "latest_india_ok": null
+      "excluded": 13,
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"
@@ -254,6 +287,91 @@
     "salary": ""
   },
   {
+    "company": "Forbes Advisor",
+    "title": "Lead Data Engineer",
+    "apply_url": "https://ats.rippling.com/forbes-advisor/jobs/6d87e0e4-b89e-454e-90bc-759e98e7b7bb",
+    "posted_at": "2026-12-11T10:22:24.071000+00:00",
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "rippling",
+    "evidence": "Remote (India)",
+    "eligibility": "india_ok",
+    "employment": "Salaried, full-time",
+    "deadline": null,
+    "id": "rippling:forbes-advisor:6d87e0e4-b89e-454e-90bc-759e98e7b7bb",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "Airflow",
+      "dbt",
+      "Kafka",
+      "BigQuery",
+      "GCP",
+      "Tableau",
+      "Looker",
+      "ETL",
+      "ELT",
+      "Data warehousing",
+      "Machine learning",
+      "Google Analytics"
+    ],
+    "conditions": [
+      "● 6+ years of experience in data engineering, including 2+ years of people management or formal team leadership"
+    ],
+    "salary": ""
+  },
+  {
+    "company": "Anovia",
+    "title": "AI & Data Engineer",
+    "apply_url": "https://anovia.breezy.hr/p/57b9453c76b2-ai-data-engineer",
+    "posted_at": "2026-12-10T09:07:34.077000+00:00",
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "breezy",
+    "evidence": "India",
+    "eligibility": "india_ok",
+    "employment": "Contract",
+    "deadline": null,
+    "id": "breezy:anovia:57b9453c76b2",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Scala",
+      "PySpark",
+      "Snowflake",
+      "Redshift",
+      "AWS",
+      "Lambda",
+      "Data modeling",
+      "Data quality",
+      "CI/CD",
+      "Pandas"
+    ],
+    "conditions": [
+      "5+ years of experience in relevant technology"
+    ],
+    "salary": ""
+  },
+  {
     "company": "CXG",
     "title": "Data Engineer - Web Scraping (3 months contract)",
     "apply_url": "https://apply.workable.com/j/1082C4E931",
@@ -270,7 +388,7 @@
       "region_ok": 0,
       "unclear": 2,
       "excluded": 576,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -360,7 +478,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 9,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"
@@ -392,7 +510,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 25,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"
@@ -439,8 +557,8 @@
     "history": {
       "india_ok": 0,
       "region_ok": 0,
-      "unclear": 0,
-      "excluded": 0,
+      "unclear": 2,
+      "excluded": 1,
       "latest_india_ok": null
     },
     "roles": [
@@ -469,7 +587,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 23,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "analyst"
@@ -477,6 +595,55 @@
     "skills": [
       "SQL",
       "Snowflake"
+    ],
+    "conditions": [],
+    "salary": ""
+  },
+  {
+    "company": "Solvative",
+    "title": "Data Engineer [Immediate Joining Needed]",
+    "apply_url": "https://solvative.breezy.hr/p/d9bd06a44f43-data-engineer-immediate-joining-needed",
+    "posted_at": "2026-12-01T18:40:05.239000+00:00",
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "breezy",
+    "evidence": "Location: Remote (India)",
+    "eligibility": "india_ok",
+    "employment": "Full-Time",
+    "deadline": null,
+    "id": "breezy:solvative:d9bd06a44f43",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "engineering"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Scala",
+      "Java",
+      "Spark",
+      "Databricks",
+      "Snowflake",
+      "Airflow",
+      "dbt",
+      "Flink",
+      "Hadoop",
+      "Azure",
+      "ETL",
+      "ELT",
+      "Data governance",
+      "Data quality",
+      "Data pipelines",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "Git",
+      "CI/CD"
     ],
     "conditions": [],
     "salary": ""
@@ -498,7 +665,7 @@
       "region_ok": 0,
       "unclear": 55,
       "excluded": 142,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -536,7 +703,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 224,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -574,7 +741,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 1,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -604,6 +771,41 @@
     "salary": ""
   },
   {
+    "company": "John Snow Labs",
+    "title": "Healthcare Data Scientist (Remote, International)",
+    "apply_url": "https://jobs.smartrecruiters.com/JohnSnowLabs/744000164185139-healthcare-data-scientist-remote-international-",
+    "posted_at": "2026-11-29T18:46:04.377000+00:00",
+    "first_seen_at": "2026-12-13T16:23:40.230715+00:00",
+    "source": "smartrecruiters",
+    "evidence": "Remote, REMOTE, India",
+    "eligibility": "india_ok",
+    "employment": "Contract",
+    "deadline": null,
+    "id": "smartrecruiters:johnsnowlabs:744000164185139",
+    "history": {
+      "india_ok": 0,
+      "region_ok": 0,
+      "unclear": 0,
+      "excluded": 0,
+      "latest_india_ok": null
+    },
+    "roles": [
+      "science"
+    ],
+    "skills": [
+      "Python",
+      "Spark",
+      "AWS",
+      "Azure",
+      "ETL",
+      "Docker",
+      "NLP",
+      "PyTorch"
+    ],
+    "conditions": [],
+    "salary": ""
+  },
+  {
     "company": "HighLevel",
     "title": "Sr. Product Analyst - Agency Operating System",
     "apply_url": "https://jobs.lever.co/gohighlevel/6e0f6446-d94b-41fc-bca0-beab9537b10f/apply",
@@ -620,7 +822,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 23,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "analyst"
@@ -658,7 +860,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 23,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "analyst"
@@ -694,7 +896,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 44,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -736,7 +938,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 44,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "bi"
@@ -777,7 +979,7 @@
       "region_ok": 0,
       "unclear": 27,
       "excluded": 6,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"
@@ -815,7 +1017,7 @@
       "region_ok": 0,
       "unclear": 27,
       "excluded": 6,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "science"
@@ -855,7 +1057,7 @@
       "region_ok": 0,
       "unclear": 0,
       "excluded": 44,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering"
@@ -899,7 +1101,7 @@
       "region_ok": 0,
       "unclear": 68,
       "excluded": 902,
-      "latest_india_ok": "2026-12-13T15:58:08.851021+00:00"
+      "latest_india_ok": "2026-12-13T16:23:40.230715+00:00"
     },
     "roles": [
       "engineering",

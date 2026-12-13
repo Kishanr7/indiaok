@@ -239,11 +239,20 @@ def test_adjacent_titles_need_evidence_of_data_work() -> None:
         assert titles.roles(title, "Advanced SQL") == []
     assert titles.roles("Software Engineer, Data", "Scale data infrastructure") == ["engineering"]
     assert titles.roles("Software Engineer, Data", "Create UI components") == []
+    for name in ("Senior Snowflake Engineer", "Databricks Engineer", "Data Vault Engineer"):
+        assert titles.roles(name, "Build data pipelines and optimize ETL") == ["engineering"]
+        assert not titles.matches(name, "Technical support")
 
 
 def test_remote_with_hybrid_conflict() -> None:
     india = replace(JOB, location="India", workplace="remote")
-    for line in ["#LI-HYBRID", "Flexible hours and a hybrid working model."]:
+    for line in [
+        "#LI-HYBRID",
+        "Flexible hours and a hybrid working model.",
+        "Work Mode: Hybrid – 3 days in the office.",
+        "Work Mode- Work from Office",
+        "Shift from 2 PM to 12 AM IST (Hybrid)",
+    ]:
         assert classify(replace(india, description=line)) == ("excluded", line)
     text = "This is a hybrid developer/support role. It is 100% remote from India."
     assert classify(replace(india, description=text)) == (

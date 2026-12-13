@@ -52,9 +52,9 @@ contextual:
       - [SQL]
       - [data analytics, business intelligence, cohort analysis, dashboards, Tableau, Looker, Power BI]
   engineering:
-    titles: [software engineer data]
+    titles: [software engineer data, databricks engineer, snowflake engineer, data vault engineer]
     requires:
-      - [data infrastructure, data engineering, data pipelines, data platform]
+      - [data infrastructure, data engineering, data pipelines, data platform, ETL, data warehouse]
 exclude:
   - manager of sales data
   - technical recruiter
