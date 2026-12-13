@@ -5,7 +5,9 @@ import re
 from .models import Eligibility, Job
 
 INDIA = re.compile(
-    r"\b(India|Bengaluru|Bangalore|Hyderabad|Pune|Chennai|Mumbai|Delhi|Gurugram|Noida)\b", re.I
+    r"\b(India|Bengaluru|Bangalore|Hyderabad|Pune|Chennai|Mumbai|Delhi|Gurugram|Gurgaon|Noida|"
+    r"Kolkata|Kochi|Ahmedabad|Coimbatore|Indore|Jaipur|Chandigarh|Thiruvananthapuram)\b",
+    re.I,
 )
 REGION = re.compile(
     r"\b(world[ -]?wide|global(?:ly)?|APAC|Asia[- /–]?Pacific|anywhere|any time\s?zone|all time\s?zones)\b",
@@ -84,6 +86,59 @@ REMOTE_TERMS = re.compile(
 )
 SENTENCES = re.compile(r"\n+|(?<!\b[A-Z]\.)(?<=[.!?])\s+")
 
+BOILERPLATE = re.compile(
+    r"\b(?:equal (?:employment )?opportunity|eeo|non-discrimination|"
+    r"(?:benefits|policies) (?:for|applicable to) (?:our )?(?:U\.?S\.?|United States) (?:employees|entity|hires)|"
+    r"for (?:our )?(?:U\.?S\.?|United States)[ -](?:based )?(?:employees|applicants|hires) only)\b",
+    re.I,
+)
+HARD_LIMIT = re.compile(
+    r"\b(?:must (?:currently )?(?:live|reside|be (?:located|based))|"
+    r"(?:candidates?|applicants?) (?:must|need to|are required to)|"
+    r"(?:only (?:hiring|open|available)|except India|excluding India|cannot hire|not eligible))\b",
+    re.I,
+)
+HOURS = re.compile(r"\b(?:hours?|overlap|business hours|time zones?)\b", re.I)
+MIXED_LIST = re.compile(
+    rf"\b(?:work in|based in|reside in|hiring in|remote in|remote from) (?:the )?{FOREIGN}"
+    rf"(?:\s*,\s*(?:the )?{FOREIGN})*\s*,?\s*(?:or|and|/)\s*India\b",
+    re.I,
+)
+
+
+def incidental(line: str, match: re.Match[str]) -> bool:
+    """Ignore only the incidental clause. A separate veto still wins."""
+    text = match.group()
+    if re.fullmatch(
+        r"(?:U\.?S\.?|United States) (?:citizenship|work authori[sz]ation) "
+        r"may be required for (?:some|certain) (?:positions|roles)\.?",
+        line,
+        re.I,
+    ):
+        return True
+    if not OTHER.search(text) or re.search(
+        r"\b(?:except|excluding|outside)\b.*\bIndia\b", text, re.I
+    ):
+        return False
+    if (listed := MIXED_LIST.search(line)) and listed.start() < match.end() <= listed.end():
+        return True
+    if re.search(
+        r"\b(?:clients?|customers?|teams?|colleagues|offices?) (?:based )?in\b", text, re.I
+    ):
+        return not HARD_LIMIT.search(text)
+    if HOURS.search(line) and (
+        re.search(r"overlap|work with", text, re.I)
+        or re.match(r"remote\b", text, re.I)
+        and HOURS.match(line[match.end() :].strip(". "))
+    ):
+        return True
+    return bool(
+        BOILERPLATE.search(line)
+        and not HARD_LIMIT.search(line)
+        and not re.search(r"\b(?:must|required|mandatory)\b", line, re.I)
+        and not re.search(r"only|reside|must|require[sd]|restricted|limited to", text, re.I)
+    )
+
 
 def _quote(line: str, match: re.Match[str] | None = None) -> str:
     # Keep an exact substring even when a long sentence places evidence near the end.
@@ -92,6 +147,8 @@ def _quote(line: str, match: re.Match[str] | None = None) -> str:
 
 
 def classify(job: Job) -> tuple[Eligibility, str]:
+    if job.workplace == "timezone restricted":
+        return "excluded", "timezone restricted"
     locations = [text.strip() for text in (job.location, *job.other_locations) if text.strip()]
     if job.workplace in {"hybrid", "onsite", "on-site", "on_site"}:
         return "excluded", _quote(job.workplace)
@@ -113,14 +170,35 @@ def classify(job: Job) -> tuple[Eligibility, str]:
         if not broad and any(not NEUTRAL.fullmatch(s) for s in locations):
             return "unclear", _quote(locations[0])
 
-    remote = job.workplace == "remote" or any(REMOTE.search(s) for s in [*locations, job.title])
+    city = direct and direct.strip().lower() != "india" and not REMOTE.search(direct)
+    # Lever can mark an entire requisition remote even when the Indian office is city-only.
+    remote = bool(
+        (job.workplace == "remote" and not (city and job.source in {"lever", "lever_eu"}))
+        or REMOTE.search(job.title)
+        or (direct and REMOTE.search(direct))
+        or (not direct and any(REMOTE.search(s) for s in locations))
+    )
+    explicit = direct or broad
+    if not explicit and (INDIA.search(job.description) or REGION.search(job.description)):
+        explicit = next(
+            (
+                s
+                for s in SENTENCES.split(job.description)
+                if HIRING.search(s)
+                and (INDIA.search(s) or REGION.search(s))
+                and not GENERIC.search(s)
+            ),
+            None,
+        )
     for raw in SENTENCES.split(job.description):
         line = raw.strip()
         if not line:
             continue
-        if match := BLOCK.search(line):
+        for match in BLOCK.finditer(line):
+            if explicit and incidental(line, match):
+                continue
             return "excluded", _quote(line, match)
-        if REMOTE_TERMS.fullmatch(line):
+        if REMOTE_TERMS.fullmatch(line) and not city:
             remote = True
         if UNSPECIFIED.search(line) and not (INDIA.search(line) or REGION.search(line)):
             return "unclear", _quote(line)
@@ -128,7 +206,7 @@ def classify(job: Job) -> tuple[Eligibility, str]:
         if (
             INDIA.search(line)
             and re.search(
-                r"\b(?:remote(?:ly)?|work from home)\s*(?:[-–—,:(]|\b(?:from|in|within|across)\b)\s*India\b"
+                r"\b(?:remote(?:ly| work)?|work from home)\s*(?:[-–—,:(]|\b(?:from|in|within|across)\b)\s*India\b"
                 r"|\bIndia\s*(?:[-–—,:(]|\bis\b)\s*(?:fully )?remote\b",
                 line,
                 re.I,
@@ -146,8 +224,18 @@ def classify(job: Job) -> tuple[Eligibility, str]:
             ):
                 return "excluded", _quote(line)
             continue
-        if REMOTE.search(line) and not re.search(
-            r"\bremote[- ]first (?:company|culture|team)\b", line, re.I
+        if (
+            REMOTE.search(line)
+            and (
+                not city
+                or INDIA.search(line)
+                or re.search(
+                    r"\b(?:this (?:role|position|job) is (?:a )?(?:fully |100% )?remote|work (?:mode|location): remote)\b",
+                    line,
+                    re.I,
+                )
+            )
+            and not re.search(r"\bremote[- ]first (?:company|culture|team)\b", line, re.I)
         ):
             remote = True
         if not direct and (match := INDIA.search(line)):

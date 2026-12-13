@@ -81,6 +81,7 @@ export function layout() {
       <a href="/?view=saved" ${current("saved")}>${icon("save")}Saved</a>
       <a href="/?view=applied" ${current("applied")}>${icon("applied")}Applied</a>
       <a class="about-link" href="/about/" ${current("about")}>About</a>
+      <a href="/feed.xml" title="Subscribe to new jobs" aria-label="RSS feed">RSS</a>
     </nav>
     <button class="icon theme" id="theme"></button>
   </div>`

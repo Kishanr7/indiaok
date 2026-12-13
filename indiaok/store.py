@@ -1,14 +1,16 @@
 import json
 import sqlite3
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from .eligibility import classify
+from .funnel import snapshot
 from .models import Company, Job
+from .schedule import STATE
 from .skills import conditions, extract
-from .sources import jazzhr
 from .titles import Titles
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -20,11 +22,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     posted_at TEXT, deadline TEXT, employment TEXT, salary TEXT,
     is_data INTEGER, eligibility TEXT, evidence TEXT,
     first_seen_at TEXT, last_seen_at TEXT, is_open INTEGER,
+    via TEXT DEFAULT '', hq TEXT DEFAULT '',
     PRIMARY KEY (source, slug, id)
 )
 """
 UPSERT = """
-INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)
+INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
 ON CONFLICT(source,slug,id) DO UPDATE SET
     company=excluded.company, title=excluded.title, location=excluded.location,
     other_locations=excluded.other_locations, workplace=excluded.workplace,
@@ -32,8 +35,18 @@ ON CONFLICT(source,slug,id) DO UPDATE SET
     posted_at=COALESCE(excluded.posted_at, jobs.posted_at), deadline=excluded.deadline,
     employment=excluded.employment, salary=excluded.salary, is_data=excluded.is_data,
     eligibility=excluded.eligibility, evidence=excluded.evidence,
-    last_seen_at=excluded.last_seen_at, is_open=1
+    last_seen_at=excluded.last_seen_at, is_open=1, via=excluded.via, hq=excluded.hq
 """
+
+
+def initialize(db: sqlite3.Connection) -> None:
+    with db:
+        db.execute(SCHEMA)
+        db.execute(STATE)
+        columns = {row[1] for row in db.execute("PRAGMA table_info(jobs)")}
+        for field in ("via", "hq"):
+            if field not in columns:
+                db.execute(f"ALTER TABLE jobs ADD COLUMN {field} TEXT DEFAULT ''")
 
 
 def ingest(
@@ -42,7 +55,9 @@ def ingest(
     rows = []
     stamp = now.isoformat()
     for job in jobs:
-        status, evidence = classify(job)
+        is_data = titles.matches(job.title, job.description)
+        # Non-data listings need only their structured hiring signal for company history.
+        status, evidence = classify(job if is_data else replace(job, description=""))
         rows.append(
             (
                 board.ats,
@@ -53,33 +68,51 @@ def ingest(
                 job.location,
                 json.dumps(job.other_locations),
                 job.workplace,
-                job.description,
+                job.description or None,
                 job.apply_url,
                 job.posted_at.isoformat() if job.posted_at else None,
                 job.deadline.isoformat() if job.deadline else None,
                 job.employment,
                 job.salary,
-                titles.matches(job.title, job.description),
+                is_data,
                 status,
                 evidence,
                 stamp,
                 stamp,
+                job.via,
+                job.hq or board.hq,
             )
         )
     if len({job.id for job in jobs}) != len(jobs):
         raise ValueError("Duplicate job IDs in feed")
     # One company per transaction. An error rolls back both closures and updates.
     with db:
+        db.execute(STATE)
         db.execute(
             "UPDATE jobs SET is_open=0 WHERE source=? AND slug=? AND is_open=1",
             (board.ats, board.slug),
         )
         db.executemany(UPSERT, rows)
+        cutoff = (now - timedelta(days=30)).isoformat()
+        hit = db.execute(
+            """SELECT 1 FROM jobs WHERE source=? AND slug=? AND is_open AND is_data
+          AND first_seen_at>=? AND (posted_at IS NULL OR posted_at BETWEEN ? AND ?)
+          AND (deadline IS NULL OR deadline>?) LIMIT 1""",
+            (board.ats, board.slug, cutoff, cutoff, stamp, stamp),
+        ).fetchone()
+        db.execute(
+            """INSERT INTO board_state(source,slug,success,data_hit) VALUES(?,?,?,?)
+          ON CONFLICT(source,slug) DO UPDATE SET success=excluded.success,
+          data_hit=COALESCE(excluded.data_hit,board_state.data_hit), active=1""",
+            (board.ats, board.slug, stamp, stamp if hit else None),
+        )
 
 
 def write_json(path: Path, value: object) -> None:
     temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.write_text(
+        json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+    )
     temp.replace(path)
 
 
@@ -96,9 +129,9 @@ def hiring_history(
                COUNT(*) FILTER (WHERE eligibility='excluded') AS excluded,
                MAX(last_seen_at) FILTER (WHERE eligibility='india_ok') AS latest_india_ok
         FROM jobs
-        WHERE source=? AND slug=? AND id<>? AND first_seen_at<?
+        WHERE source=? AND slug=? AND id<>? AND first_seen_at<? AND (via='' OR company=?)
         """,
-        (row["source"], row["slug"], row["id"], stamp),
+        (row["source"], row["slug"], row["id"], stamp, row["company"]),
     ).fetchone()
     return dict(summary)
 
@@ -109,41 +142,17 @@ def export(
     now: datetime,
     checked: int,
     failures: list[dict[str, str]],
+    attempts: dict[str, Counter[str]] | None = None,
 ) -> dict[str, Any]:
     db.row_factory = sqlite3.Row
     stamp = now.isoformat()
-    cutoff = (now - timedelta(days=30)).isoformat()
-    counts = Counter()
-    # Stale results from an unreachable or removed board never reach the public feed.
-    for row in db.execute(
-        "SELECT is_data, eligibility, COUNT(*) n FROM jobs WHERE is_open AND last_seen_at=? "
-        "GROUP BY is_data, eligibility",
-        (stamp,),
-    ):
-        counts["jobs_found"] += row["n"]
-        if row["is_data"]:
-            counts["data_jobs"] += row["n"]
-            counts[row["eligibility"]] += row["n"]
-    rows = db.execute(
-        """
-        SELECT * FROM jobs WHERE is_open AND is_data AND last_seen_at=:stamp
-        AND first_seen_at >= :cutoff
-        AND (posted_at IS NULL OR posted_at BETWEEN :cutoff AND :stamp)
-        AND (deadline IS NULL OR deadline > :stamp)
-        ORDER BY COALESCE(posted_at,first_seen_at) DESC, company, id
-    """,
-        {"stamp": stamp, "cutoff": cutoff},
-    )
+    counts, sources, rows, old = snapshot(db, now)
     public = []
     unclear = []
+    older = []
+    boundary = (now - timedelta(days=30)).isoformat()
     titles = Titles()
-    recent = Counter()
-    for row in rows:
-        if row["source"] == "jazzhr" and jazzhr.predates_window(
-            row["id"], (now - timedelta(days=30)).date()
-        ):
-            continue
-        recent[row["eligibility"]] += 1
+    for row in [*rows, *old]:
         if row["eligibility"] not in {"india_ok", "region_ok", "unclear"}:
             continue
         job = {
@@ -155,6 +164,8 @@ def export(
                 "posted_at",
                 "first_seen_at",
                 "source",
+                "via",
+                "hq",
                 "evidence",
                 "eligibility",
                 "employment",
@@ -163,15 +174,33 @@ def export(
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
         job["history"] = hiring_history(db, row, stamp)
-        job["roles"] = titles.roles(row["title"], row["description"])
-        job["skills"] = extract(row["title"] + "\n" + row["description"], job["roles"])
-        job["conditions"] = conditions(row["description"])
+        description = row["description"] or ""
+        job["roles"] = titles.roles(row["title"], description)
+        job["skills"] = extract(row["title"] + "\n" + description, job["roles"])
+        job["conditions"] = conditions(description)
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
-        if row["eligibility"] == "unclear":
+        if (row["posted_at"] or row["first_seen_at"]) < boundary:
+            older.append(job)
+        elif row["eligibility"] == "unclear":
             job["location"] = row["location"]
             unclear.append(job)
         else:
             public.append(job)
+    for source, activity in (attempts or {}).items():
+        sources.setdefault(source, Counter()).update(activity)
+    fields = (
+        "checked",
+        "failures",
+        "jobs_found",
+        "data_jobs",
+        "recent_data_jobs",
+        "recent_india_ok",
+        "recent_region_ok",
+        "recent_unclear",
+        "recent_excluded",
+        "duplicates",
+        "jobs_shown",
+    )
     meta = {
         "last_run": stamp,
         "companies_checked": checked,
@@ -179,9 +208,8 @@ def export(
         "failures": failures,
         "jobs_found": counts["jobs_found"],
         "data_jobs": counts["data_jobs"],
-        "recent_data_jobs": sum(recent.values()),
-        "recent_excluded": recent.get("excluded", 0),
-        "recent_unclear": recent.get("unclear", 0),
+        **{k: counts[k] for k in fields[4:-1]},
+        "sources": {s: {k: c[k] for k in fields} for s, c in sorted(sources.items())},
         "eligibility": {k: counts[k] for k in ("india_ok", "region_ok", "unclear", "excluded")},
         "jobs_shown": len(public),
         "new_today": sum(
@@ -193,5 +221,6 @@ def export(
     output.mkdir(exist_ok=True, parents=True)
     write_json(output / "jobs.json", public)
     write_json(output / "unclear.json", unclear)
+    write_json(output / "older.json", older)
     write_json(output / "meta.json", meta)
     return meta

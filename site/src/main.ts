@@ -1,6 +1,8 @@
 import { $, esc, icon, layout, persist } from "./common"
 import {
   filterJobs,
+  clearSuggestion,
+  pageSize,
   historyLine,
   indiaDate,
   posted,
@@ -15,6 +17,8 @@ import { tailor } from "./editor"
 
 layout()
 const results = $("#results")
+let visible = pageSize
+let currentFilter = ""
 let jobs: Job[] = [],
   flags: Flags = {},
   meta: Meta
@@ -61,12 +65,16 @@ function card(j: Job, now: number) {
       `<button class="skill" data-skill="${esc(skill)}" title="Search for ${esc(skill)}">${esc(skill)}</button>`,
   )
   const expanded = expandedIds.has(j.id)
-  const source = esc(sourceLabels[j.source] || j.source)
+  const source = esc(j.via || sourceLabels[j.source] || j.source)
+  const creditURL = j.source === "himalayas" ? "https://himalayas.app/" : j.apply_url
+  const credit = j.via ? `<span class="credit">via <a href="${esc(creditURL)}">${source}</a></span>` : ""
   const quoted = `<q>${esc(j.evidence)}</q>`
   const evidence = unclear
     ? j.location
       ? `Listed location: <q>${esc(j.location)}</q>`
       : "No hiring location confirmed."
+    : j.source === "himalayas" && j.evidence === "Worldwide"
+      ? "Himalayas lists no country restrictions."
     : j.evidence === "India"
       ? `${source} lists ${quoted} as a remote location.`
       : quoted
@@ -94,7 +102,7 @@ function card(j: Job, now: number) {
     <h3>${esc(j.title)}</h3>
     <div class="proof">${badge}
       <span class="quote">${evidence}</span></div>
-    <p class="terms">${esc(historyLine(j.history))}</p>
+    <p class="terms">${[credit, j.hq ? "HQ in " + esc(j.hq) : "", esc(historyLine(j.history))].filter(Boolean).join(" · ")}</p>
     ${
       employment || years || j.salary || hours
         ? `<p class="terms">${[employment, years ? years + " of experience" : "", j.salary, hours]
@@ -116,7 +124,7 @@ function card(j: Job, now: number) {
       ${extra ? `<button class="text more" data-action="more" aria-expanded="${expanded}">${expanded ? "Show less" : tags.length > 3 ? "+" + (tags.length - 3) + " more" : "More details"}</button>` : ""}</div>
       <div class="card-actions">
         <button class="secondary" data-action="tailor">${icon("file")}Tailor résumé</button>
-        <a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on company site ${icon("open")}</a>
+        <a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on ${j.via ? source : "company site"} ${icon("open")}</a>
       </div>
     </div>
   </article>`
@@ -138,12 +146,16 @@ async function share(url: string) {
 }
 function display() {
   if (!meta) return
+  if (currentFilter !== params.toString()) {
+    currentFilter = params.toString()
+    visible = pageSize
+  }
   const now = Date.now()
   const recent = filterJobs(jobs, new URLSearchParams(), flags, now)
   const today = recent.filter((j) => indiaDate(posted(j)) === indiaDate(now)).length
   const last = Date.parse(meta.last_run)
   $("#stats").innerHTML =
-    `<span><i></i>${today} new today</span><span>${meta.companies_verified} companies checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
+    `<span><i></i>${recent.length} jobs</span><span>${today} new today</span><span>${meta.companies_checked} boards checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
   const filtered = filterJobs(jobs, params, flags, now)
   const kind = view === "saved" ? "saved" : view === "applied" ? "applied" : "open"
   $("#count").textContent = `${filtered.length} ${kind} ${filtered.length === 1 ? "job" : "jobs"}`
@@ -167,20 +179,23 @@ function display() {
   const empty = params.has("job")
     ? "This opening is no longer in the current results."
     : !$("#clear").hidden
-      ? "No jobs match these filters."
+      ? "No jobs match. " + clearSuggestion(jobs, params, flags, now)
       : view === "saved"
         ? "Use the bookmark on a job to save it here."
         : view === "applied"
           ? "Choose “Mark as applied” on a job to track it here."
           : "No open jobs from the past 30 days match right now."
   results.innerHTML =
-    filtered.map((job) => card(job, now)).join("") ||
+    filtered.slice(0,visible).map((job) => card(job, now)).join("") ||
     `<div class="empty"><h3>${empty}</h3><a href="/">View all jobs</a></div>`
+  if (filtered.length > visible) {
+    results.insertAdjacentHTML("beforeend", `<button class="secondary load-more" data-action="next">Show more (${filtered.length-visible} remaining)</button>`)
+  }
   results.setAttribute("aria-busy", "false")
   if (view === "saved" || view === "applied")
     results.insertAdjacentHTML(
       "beforeend",
-      `<p class="local">This list stays in your browser. Jobs disappear when they close or reach 30 days.</p>`,
+      `<p class="local">This list stays in your browser. Select Older to find saved jobs from 31–60 days ago.</p>`,
     )
 }
 
@@ -188,6 +203,15 @@ $("#share").onclick = () => share(location.href)
 results.onclick = (e) => {
   const button = (e.target as Element).closest("button")
   if (!button) return
+  if (button.dataset.action === "next") {
+    const start = visible
+    visible += pageSize
+    display()
+    const first = results.querySelectorAll("article")[start]
+    first.tabIndex = -1
+    first.focus({ preventScroll: true })
+    return
+  }
   const job = jobs.find((j) => j.id === button.closest("article")?.dataset.id)
   if (!job) return
   const action = button.dataset.action
@@ -195,6 +219,7 @@ results.onclick = (e) => {
   if (action === "link") {
     const link = new URLSearchParams({ job: job.id })
     if (job.eligibility === "unclear") link.set("eligibility", "unclear")
+    if (params.get("days") === "60") link.set("days","60")
     return share(location.origin + "/?" + link)
   }
   if (action === "tailor") return tailor(job)
@@ -228,14 +253,15 @@ results.onclick = (e) => {
 
 async function load() {
   try {
-    const [items, stats, pending] = await Promise.all(
-      ["jobs", "meta", "unclear"].map(async (key) => {
+    const [items, stats, pending, older] = await Promise.all(
+      ["jobs", "meta", "unclear", "older"].map(async (key) => {
         const res = await fetch("/data/" + key + ".json", { cache: "no-cache" })
+        if (key === "older" && !res.headers.get("content-type")?.includes("application/json")) return []
         if (!res.ok) throw new Error("Feed unavailable")
         return res.json()
       }),
     )
-    jobs = [...items, ...pending]
+    jobs = [...items, ...pending, ...older]
       .filter((j: Job) => /^https:\/\//.test(j.apply_url))
       .map((j: Job) => ({ ...j, roles: j.roles || [] }))
     meta = stats

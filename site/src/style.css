@@ -258,8 +258,16 @@ nav svg {
   border-radius: 50%;
   background: currentColor;
 }
-.stats > span:nth-child(2) {
-  display: none;
+.load-more {
+  justify-self: center;
+  margin: 12px 0;
+}
+.credit a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+@media (max-width: 380px) {
+  nav svg { display: none; }
 }
 .stats > :not(:first-child)::before,
 .company time:before {
@@ -850,9 +858,6 @@ body:has(dialog[open]) {
 @media (min-width: 600px) {
   .wrap {
     width: min(1160px, calc(100% - 64px));
-  }
-  .stats > span:nth-child(2) {
-    display: inline-flex;
   }
   .stats {
     gap: 14px;

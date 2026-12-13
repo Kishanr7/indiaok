@@ -3,6 +3,16 @@ include:
   engineering:
     - data engineer
     - analytics engineer
+    - analytic engineer
+    - engineer data analytics
+    - engineer analytics
+    - analytics data engineer
+    - analytics platform engineer
+    - data ops engineer
+    - DataOps engineer
+    - dbt developer
+    - Snowflake developer
+    - Databricks developer
     - data platform
     - data infrastructure
     - data architect
@@ -24,6 +34,9 @@ include:
   science:
     - data scientist
     - data science
+    - decision scientist
+    - analytics scientist
+    - insights scientist
   bi:
     - BI developer
     - BI full stack developer
@@ -46,6 +59,20 @@ description_roles:
   bi: [BI developer, business intelligence developer]
 # For adjacent titles, require evidence from every group in the posting.
 contextual:
+  ml:
+    titles: [machine learning engineer, ML engineer, MLOps, ML ops, ML platform, AI engineer, applied scientist, LLM engineer, AI ML engineer, engineer machine learning]
+    requires:
+      - [data, dataset, machine learning, ML, model, modeling, modelling, deep learning, LLM, PyTorch, TensorFlow, MLOps, fine tuning]
+  reporting:
+    role: analyst
+    titles: [reporting analyst]
+    requires:
+      - [SQL, Tableau, Power BI, PowerBI, Looker, Qlik, MicroStrategy, Metabase]
+  sql:
+    role: engineering
+    titles: [SQL developer]
+    requires:
+      - [data warehouse, data warehousing, ETL, ELT]
   analyst:
     titles: [product analyst, insights analyst]
     requires:
@@ -56,6 +83,8 @@ contextual:
     requires:
       - [data infrastructure, data engineering, data pipelines, data platform, ETL, data warehouse]
 exclude:
+  - sales data
+  - data entry
   - manager of sales data
   - technical recruiter
   - account executive

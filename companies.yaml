@@ -1,11 +1,11 @@
 # One public employer board per entry. Check changes with scripts/verify_companies.py.
-- {name: Airbnb, ats: greenhouse, slug: airbnb}
+- {name: Airbnb, ats: greenhouse, slug: airbnb, hq: United States}
 - {name: AlphaSense, ats: greenhouse, slug: alphasense}
 - {name: Canonical, ats: greenhouse, slug: canonical}
-- {name: Cloudflare, ats: greenhouse, slug: cloudflare}
+- {name: Cloudflare, ats: greenhouse, slug: cloudflare, hq: United States}
 - {name: Coinbase, ats: greenhouse, slug: coinbase}
 - {name: DataCamp, ats: greenhouse, slug: datacamp}
-- {name: Databricks, ats: greenhouse, slug: databricks}
+- {name: Databricks, ats: greenhouse, slug: databricks, hq: United States}
 - {name: Dataiku, ats: greenhouse, slug: dataiku}
 - {name: Elastic, ats: greenhouse, slug: elastic}
 - {name: Fivetran, ats: greenhouse, slug: fivetran}
@@ -17,39 +17,39 @@
 - {name: Komodo Health, ats: greenhouse, slug: komodohealth}
 - {name: Modern Health, ats: greenhouse, slug: modernhealth}
 - {name: Natera, ats: greenhouse, slug: natera}
-- {name: Okta, ats: greenhouse, slug: okta}
+- {name: Okta, ats: greenhouse, slug: okta, hq: United States}
 - {name: phData, ats: greenhouse, slug: phdata}
 - {name: Precision Medicine Group, ats: greenhouse, slug: precisionmedicinegroup}
 - {name: Reddit, ats: greenhouse, slug: reddit}
 - {name: Samsara, ats: greenhouse, slug: samsara}
-- {name: Twilio, ats: greenhouse, slug: twilio}
+- {name: Twilio, ats: greenhouse, slug: twilio, hq: United States}
 - {name: Workato, ats: greenhouse, slug: workato}
-- {name: Zscaler, ats: greenhouse, slug: zscaler}
+- {name: Zscaler, ats: greenhouse, slug: zscaler, hq: United States}
 - {name: CI&T, ats: lever, slug: ciandt}
 - {name: JumpCloud, ats: lever, slug: jumpcloud}
 - {name: Netomi, ats: lever, slug: netomi}
 - {name: Veeva Systems, ats: lever, slug: veeva}
 - {name: ClickHouse, ats: ashby, slug: clickhouse}
-- {name: Cohere, ats: ashby, slug: cohere}
+- {name: Cohere, ats: ashby, slug: cohere, hq: Canada}
 - {name: Cribl, ats: ashby, slug: cribl}
 - {name: ElevenLabs, ats: ashby, slug: elevenlabs}
 - {name: Headway, ats: ashby, slug: headway}
 - {name: LiveKit, ats: ashby, slug: livekit}
 - {name: Lovable, ats: ashby, slug: lovable}
 - {name: Notion, ats: ashby, slug: notion}
-- {name: OpenAI, ats: ashby, slug: openai}
+- {name: OpenAI, ats: ashby, slug: openai, hq: United States}
 - {name: Supabase, ats: ashby, slug: supabase}
 - {name: Capgemini, ats: workable, slug: capgemini-insurance}
 - {name: CXG, ats: workable, slug: cxg}
-- {name: Mindera, ats: workable, slug: minderacraft}
+- {name: Mindera, ats: workable, slug: minderacraft, hq: United Kingdom}
 - {name: Mrsool, ats: workable, slug: mrsool-3}
 - {name: Pavago, ats: workable, slug: pavago}
-- {name: Proximity Works, ats: workable, slug: prox-works}
+- {name: Proximity Works, ats: workable, slug: prox-works, hq: United States}
 - {name: Sago, ats: workable, slug: sago-group}
-- {name: Tiger Analytics, ats: workable, slug: tiger-analytics}
+- {name: Tiger Analytics, ats: workable, slug: tiger-analytics, hq: United States}
 - {name: V4C.ai, ats: workable, slug: v4c}
 - {name: Endava, ats: smartrecruiters, slug: Endava}
-- {name: IntegriChain, ats: smartrecruiters, slug: IntegriChain1}
+- {name: IntegriChain, ats: smartrecruiters, slug: IntegriChain1, hq: United States}
 - {name: Lifted, ats: smartrecruiters, slug: LiftedanUpworkCompany}
 - {name: Turnitin, ats: smartrecruiters, slug: TurnitinLLC}
 - {name: 6sense, ats: greenhouse, slug: 6sense}
@@ -67,8 +67,8 @@
 - {name: Particle41, ats: greenhouse, slug: particle41llc}
 - {name: Smartsheet, ats: greenhouse, slug: smartsheet}
 - {name: YipitData, ats: greenhouse, slug: yipitdata}
-- {name: Zeta Global, ats: greenhouse, slug: zetaglobal}
-- {name: Brillio, ats: lever, slug: brillio-2}
+- {name: Zeta Global, ats: greenhouse, slug: zetaglobal, hq: United States}
+- {name: Brillio, ats: lever, slug: brillio-2, hq: India}
 - {name: HighLevel, ats: lever, slug: gohighlevel}
 - {name: Lingaro, ats: lever, slug: lingarogroup}
 - {name: Welo Data, ats: lever, slug: weloglobal}
@@ -86,7 +86,7 @@
 - {name: Creative Chaos, ats: workable, slug: creativechaos}
 - {name: Euromonitor International, ats: workable, slug: euromonitor}
 - {name: Irth Solutions, ats: workable, slug: irth-solutions}
-- {name: PriceLabs, ats: workable, slug: pricelabs}
+- {name: PriceLabs, ats: workable, slug: pricelabs, hq: United States}
 - {name: ProArch, ats: workable, slug: proarch-3}
 - {name: Quantify Specialty Care, ats: workable, slug: quantify-specialty-care}
 - {name: Robusta, ats: workable, slug: robusta}
@@ -153,7 +153,7 @@
 - {name: Zuora, ats: greenhouse, slug: zuora}
 - {name: Redis, ats: ashby, slug: Redis}
 - {name: Zyte, ats: workable, slug: zyte}
-- {name: Blend, ats: smartrecruiters, slug: blend360}
+- {name: Blend, ats: smartrecruiters, slug: blend360, hq: United States}
 - {name: John Snow Labs, ats: smartrecruiters, slug: johnsnowlabs}
 - {name: Sutherland, ats: smartrecruiters, slug: Sutherland}
 - {name: Unify Dots, ats: smartrecruiters, slug: unifydots}
@@ -175,4 +175,20 @@
 - {name: Kline + Company, ats: rippling, slug: kline-company-inc}
 - {name: Logile, ats: rippling, slug: logile}
 - {name: Quilr, ats: rippling, slug: quilr-inc}
-- {name: Customertimes, ats: manatal, slug: customertimes}
+- {name: Customertimes, ats: manatal, slug: customertimes, hq: United States}
+- {name: BJAK, ats: ashby, slug: bjakcareer}
+- {name: FinStrat Management, ats: breezy, slug: finstrat-management}
+- {name: ePlus Technology, ats: greenhouse, slug: eplusinc}
+- {name: TechGrove by Banyan Software, ats: greenhouse, slug: techgrovebybanyansoftware}
+- {name: Platinumlist, ats: workable, slug: platinum-list}
+- {name: Newsweek, ats: greenhouse, slug: newsweek, hq: United States}
+- {name: Miratech, ats: smartrecruiters, slug: Miratech1}
+- {name: Moxie, ats: ashby, slug: Moxie}
+- {name: Velsera, ats: workable, slug: velsera, hq: United States}
+- {name: Raydar, ats: workable, slug: raydar}
+- {name: Pratham International, ats: greenhouse, slug: prathaminternational}
+# Public partner feeds. The employer is supplied by each posting.
+- {name: Himalayas, ats: himalayas, slug: all}
+- {name: Jobicy, ats: jobicy, slug: all}
+- {name: Remote OK, ats: remoteok, slug: all}
+- {name: Remotive, ats: remotive, slug: all}

@@ -1,0 +1,17 @@
+[
+  {
+    "legal": "Please link to Remote OK"
+  },
+  {
+    "id": "21",
+    "url": "https://remoteok.com/remote-jobs/example",
+    "apply_url": "https://example.org/apply",
+    "company": "Example",
+    "position": "Data Analyst",
+    "date": "2026-12-10T10:17:00+00:00",
+    "location": "Worldwide",
+    "description": "SQL &amp; Tableau",
+    "salary_min": 50000,
+    "salary_max": 66000
+  }
+]

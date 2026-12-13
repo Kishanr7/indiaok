@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { day, filterJobs, historyLine, indiaDate, relative, type Job } from "../site/src/jobs"
+import { clearSuggestion, day, filterJobs, historyLine, indiaDate, pageSize, relative, type Job } from "../site/src/jobs"
+import { rss } from "../site/src/rss"
 import { draftResume, matchResume } from "../site/src/tailor"
 
 const now = Date.parse("2026-12-13T10:00:00Z")
@@ -33,6 +34,40 @@ const b: Job = {
 }
 const filter = (params: string) =>
   filterJobs([a, b], new URLSearchParams(params), { a: { saved: true }, b: { applied: true } }, now)
+
+test("international only uses confirmed HQ and keeps ML role filtering", () => {
+  const items = [a, { ...b, hq: "India" }, { ...a, id: "c", roles: ["ml"], hq: "Canada" }]
+  const p = new URLSearchParams("international=1&role=ml")
+  assert.deepEqual(filterJobs(items,p,{},now).map(j => j.id),["c"])
+  p.delete("role")
+  assert.equal(filterJobs(items,p,{},now).length,1)
+  p.set("q","unmatched")
+  assert.match(clearSuggestion(items,p,{},now),/search/)
+})
+
+test("optional older range is exclusive and expires after day 60", () => {
+  const items = [30,31,60,61].map(n => ({ ...a, id: String(n), posted_at: age(n) }))
+  items.push({...items[1], id:"unclear", eligibility:"unclear"})
+  assert.deepEqual(filterJobs(items,new URLSearchParams(),{},now).map(j=>j.id),["30"])
+  assert.deepEqual(filterJobs(items,new URLSearchParams("days=60"),{},now).map(j=>j.id),["31","60"])
+  assert.equal(filterJobs(items,new URLSearchParams("days=60&eligibility=unclear"),{},now).length,0)
+  assert.equal(pageSize, 50)
+})
+
+test("RSS credits permitted sources, escapes text and excludes stale and restricted items", () => {
+  const feed = rss([
+    { ...a, company:"A&B", title:"<Data Analyst>" },
+    { ...b, source:"remoteok", via:"Remote OK", apply_url:"https://remoteok.com/jobs/1" },
+    { ...b, source:"jobicy", via:"Jobicy", apply_url:"https://jobicy.com/jobs/1" },
+    ...["himalayas","remotive"].map(source=>({...a, source, company: "restricted"})),
+    { ...a, title: "old", posted_at:age(31) },
+    { ...a, title: "uncertain", eligibility:"unclear" },
+  ],now)
+  assert.match(feed,/&lt;Data Analyst&gt; at A&amp;B/)
+  assert.ok(feed.includes("via Remote OK</title><link>https://remoteok.com/jobs/1"))
+  assert.ok(feed.includes("via Jobicy</title><link>https://jobicy.com/jobs/1"))
+  assert.doesNotMatch(feed,/restricted|uncertain|old at/)
+})
 
 const history = {
   india_ok: 1,

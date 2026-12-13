@@ -1,7 +1,7 @@
 from typing import Any
 
 from ..models import Company, Job, timestamp
-from .common import plain
+from .common import plain, salary
 
 URL = "https://api.lever.co/v0/postings/{}?mode=json"
 EU_URL = "https://api.eu.lever.co/v0/postings/{}?mode=json"
@@ -18,6 +18,7 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
         for item in row.get("lists") or []:
             parts.extend([item.get("text") or "", plain(item.get("content") or "")])
         parts.append(row.get("additionalPlain") or plain(row.get("additional") or ""))
+        pay = row.get("salaryRange") or {}
         jobs.append(
             Job(
                 id=str(row["id"]),
@@ -33,7 +34,11 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
                 source=company.ats,
                 workplace=(row.get("workplaceType") or "").lower(),
                 employment=categories.get("commitment") or "",
-                salary=row.get("salaryDescriptionPlain") or "",
+                salary=salary(
+                    pay.get("min"), pay.get("max"), pay.get("currency"), pay.get("interval")
+                )
+                or row.get("salaryDescriptionPlain")
+                or "",
             )
         )
     return jobs

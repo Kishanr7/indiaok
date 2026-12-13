@@ -8,6 +8,7 @@ __pycache__/
 *.sqlite*
 *.db*
 .env*
+site/data/older.json
 node_modules/
 dist/
 .aws-sam/

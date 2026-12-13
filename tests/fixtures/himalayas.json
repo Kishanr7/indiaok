@@ -1,0 +1,24 @@
+{
+  "jobs": [
+    {
+      "guid": "abc",
+      "title": "Data Analyst",
+      "companyName": "Example",
+      "description": "<p>Build dashboards in SQL</p>",
+      "applicationLink": "https://himalayas.app/companies/example/jobs/analyst",
+      "locationRestrictions": [
+        "Canada",
+        "India"
+      ],
+      "timezoneRestrictions": [
+        5.5
+      ],
+      "salaryPeriod": "annual",
+      "minSalary": 42000,
+      "maxSalary": 48000,
+      "currency": "USD",
+      "pubDate": 1797184759,
+      "expiryDate": 1802368758
+    }
+  ]
+}

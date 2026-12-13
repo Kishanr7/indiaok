@@ -4,9 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>IndiaOK — Remote data jobs for people in India</title>
+    <link rel="alternate" type="application/rss+xml" title="IndiaOK jobs" href="/feed.xml" />
     <meta
       name="description"
-      content="Remote data jobs you can take from India, posted recently and still open. Find data engineering, analyst, data science and BI jobs and apply directly to the employer."
+      content="Remote data jobs you can take from India, posted recently and still open. Find data engineering, analyst, data science, BI and ML jobs."
     />
     <link rel="canonical" href="https://indiaok.kishanr7.com/" />
     <meta property="og:url" content="https://indiaok.kishanr7.com/" />
@@ -66,12 +67,14 @@
                 ><input type="checkbox" name="role" value="science" />Data scientist<small></small
               ></label>
               <label><input type="checkbox" name="role" value="bi" />BI developer<small></small></label>
+              <label><input type="checkbox" name="role" value="ml" />ML / AI engineer<small></small></label>
             </fieldset>
             <fieldset>
               <legend>Posted within</legend>
               <label><input type="radio" name="days" value="1" />Last 24 hours</label>
               <label><input type="radio" name="days" value="7" />Last 7 days</label>
               <label><input type="radio" name="days" value="30" checked />Last 30 days</label>
+              <label><input type="radio" name="days" value="60" />Older (31–60 days)</label>
             </fieldset>
             <fieldset>
               <legend>Eligibility</legend>
@@ -81,6 +84,10 @@
               >
               <label><input type="radio" name="eligibility" value="region_ok" />APAC or worldwide</label>
               <label><input type="radio" name="eligibility" value="unclear" />Unclear</label>
+            </fieldset>
+            <fieldset>
+              <legend>Employer</legend>
+              <label><input type="checkbox" name="international" value="1" />International employers only<small></small></label>
             </fieldset>
             <fieldset>
               <legend>Seniority</legend>

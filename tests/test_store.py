@@ -46,7 +46,8 @@ def test_company_closure_reopening_and_first_seen(tmp_path: Path) -> None:
         assert db.execute(
             "SELECT title,first_seen_at,last_seen_at,is_open FROM jobs WHERE slug='demo'"
         ).fetchone() == ("Lead Data Engineer", NOW.isoformat(), later.isoformat(), 1)
-        assert export(db, tmp_path, later, 1, [])["jobs_shown"] == 1
+        # The other board is not due. Its last successful snapshot stays visible.
+        assert export(db, tmp_path, later, 1, [])["jobs_shown"] == 2
         old = NOW + timedelta(days=31)
         ingest(db, BOARD, [JOB], old, titles)
         assert export(db, tmp_path, old, 1, [])["jobs_shown"] == 0
@@ -111,6 +112,7 @@ def test_company_history_counts_prior_postings_once_and_skips_self(tmp_path: Pat
         assert all(j["history"] == empty for j in json.loads((tmp_path / "jobs.json").read_text()))
         later = NOW + timedelta(days=1)
         ingest(db, BOARD, original[:4], later, titles)
+        ingest(db, OTHER, [], later, titles)
         export(db, tmp_path, later, 1, [])
         first, apac = json.loads((tmp_path / "jobs.json").read_text())
         assert first["history"] == dict(

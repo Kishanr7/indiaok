@@ -9,6 +9,8 @@ export type HiringHistory = {
 export type Job = {
   id: string
   company: string
+  hq?: string
+  via?: string
   title: string
   eligibility: "india_ok" | "region_ok" | "unclear"
   location?: string
@@ -30,6 +32,7 @@ export type Meta = {
   last_run: string
   jobs_shown: number
   companies_verified: number
+  companies_checked: number
   failures: { company: string }[]
 }
 
@@ -75,12 +78,13 @@ export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, n
   const age = Number(params.get("days")) || 30
   const result = jobs.filter((j) => {
     const time = posted(j)
-    if (
-      time > now ||
-      time < now - Math.min(age, 30) * day ||
-      Date.parse(j.first_seen_at) < now - 30 * day
-    )
+    const older = age === 60
+    const window = older ? 60 : Math.min(age, 30)
+    if (time > now || time < now - window * day ||
+      Date.parse(j.first_seen_at) < now - (older ? 60 : 30) * day ||
+      (older && (time >= now - 30 * day || j.eligibility === "unclear")))
       return false
+    if (params.get("international") === "1" && !international(j)) return false
     if (j.deadline && Date.parse(j.deadline) <= now) return false
     if (view === "saved" || view === "applied") {
       if (!flags[j.id]?.[view]) return false
@@ -102,6 +106,25 @@ export function filterJobs(jobs: Job[], params: URLSearchParams, flags: Flags, n
     return (posted(b) - posted(a)) * (sort === "oldest" ? -1 : 1)
   })
 }
+
+export function international(j: Job): boolean {
+  const country = j.hq?.trim()
+  return !!country && !/^(india|in|ind|unknown)$/i.test(country)
+}
+
+export function clearSuggestion(jobs: Job[], params: URLSearchParams, flags: Flags, now: number) {
+  const groups = { q: "your search", role: "the role filter", level: "seniority",
+    international: "International employers only", eligibility: "eligibility", days: "the date filter" }
+  for (const [key, label] of Object.entries(groups)) {
+    if (!params.has(key)) continue
+    const next = new URLSearchParams(params)
+    next.delete(key)
+    if (filterJobs(jobs, next, flags, now).length) return "Try clearing " + label + "."
+  }
+  return "Try clearing all filters."
+}
+
+export const pageSize = 50
 
 export function relative(when: number, now: number): string {
   const minutes = Math.max(0, Math.floor((now - when) / 60000))
