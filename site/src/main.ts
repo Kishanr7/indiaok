@@ -13,6 +13,7 @@ import {
   type Flags,
 } from "./jobs"
 import { initFilters } from "./filters"
+import { initMatcher } from "./matcher"
 import { tailor } from "./editor"
 
 layout()
@@ -22,7 +23,11 @@ let currentFilter = ""
 let jobs: Job[] = [],
   flags: Flags = {},
   meta: Meta
-const { params, summary, bySkill } = initFilters(display)
+const { params, summary, bySkill, setMatching, bestMatch } = initFilters(display)
+const matcher = initMatcher(active => {
+  visible = pageSize
+  setMatching(active)
+})
 const view = params.get("view")
 try {
   flags = JSON.parse(localStorage.getItem("indiaok-jobs") || "{}") || {}
@@ -64,10 +69,14 @@ function card(j: Job, now: number) {
   const unclear = j.eligibility === "unclear"
   const when = posted(j)
   const employment = j.employment.replace("FullTime", "Full-time").replace("PartTime", "Part-time")
-  const tags = j.skills.map(
-    (skill) =>
-      `<button class="skill" data-skill="${esc(skill)}" title="Search for ${esc(skill)}">${esc(skill)}</button>`,
-  )
+  const match = matcher.match(j)
+  const tags = (match ? [...match.shared, ...match.other] : j.skills).map(skill => {
+    const shared = match?.shared.includes(skill)
+    const check = shared ? icon("check") + '<span class="sr-only">On your résumé: </span>' : ""
+    return `<button class="skill${shared ? " shared" : ""}" data-skill="${esc(skill)}"
+      title="Search for ${esc(skill)}">${check}${esc(skill)}</button>`
+  })
+  const score = match && (match.score < 0 ? "No skills listed" : `${Math.round(match.score * 100)}% skill match`)
   const expanded = expandedIds.has(j.id)
   const source = esc(j.via || sourceLabels[j.source] || j.source)
   const creditURL = j.source === "himalayas" ? "https://himalayas.app/" : j.apply_url
@@ -103,6 +112,7 @@ function card(j: Job, now: number) {
     </div>
     <div class="company">
       <strong>${esc(j.company)}</strong>
+      ${score ? `<span class="match-score">${score}</span>` : ""}
       <time title="${stamp(when)}" datetime="${new Date(when).toISOString()}">${j.posted_at ? "Posted" : "First seen"} ${relative(when, now)}</time>
       ${[employment, years ? years + " of experience" : "", j.salary].filter(Boolean).map(part => `<span>${esc(part!)}</span>`).join("")}
     </div>
@@ -158,6 +168,7 @@ function display() {
   $("#stats").innerHTML =
     `<span><i></i>${today} new today</span><span>${meta.companies_checked} boards checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
   const filtered = filterJobs(jobs, params, flags, now)
+  matcher.rank(filtered, bestMatch())
   const kind = view === "saved" ? "saved" : view === "applied" ? "applied" : "open"
   $("#count").textContent = `${filtered.length} ${kind} ${filtered.length === 1 ? "job" : "jobs"}`
   summary(jobs, flags, now, filtered.length)
@@ -165,7 +176,8 @@ function display() {
   const alerts = []
   if (params.get("eligibility") === "unclear")
     alerts.push(
-      "Check with the employer before applying. Remote work from India isn’t confirmed. Companies that previously listed remote roles in India appear first.",
+      "Check with the employer before applying. Remote work from India isn’t confirmed." +
+      (bestMatch() ? "" : " Companies that previously listed remote roles in India appear first."),
     )
   if (meta.failures.length)
     alerts.push(
@@ -223,7 +235,7 @@ results.onclick = (e) => {
     if (params.get("days") === "60") link.set("days","60")
     return share(location.origin + "/?" + link)
   }
-  if (action === "tailor") return tailor(job)
+  if (action === "tailor") return tailor(job, matcher.resume, matcher.use)
   if (action === "saved" || action === "applied") {
     const key: Flag = action
     const state = (flags[job.id] ||= {})
@@ -283,6 +295,7 @@ async function load() {
     jobs = [...items, ...pending, ...older]
       .filter((j: Job) => /^https:\/\//.test(j.apply_url))
       .map((j: Job) => ({ ...j, roles: j.roles || [] }))
+    matcher.updateJobs(jobs)
     meta = stats
     display()
   } catch {

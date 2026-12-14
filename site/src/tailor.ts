@@ -1,3 +1,5 @@
+import type { Job } from "./jobs"
+
 export type Match = { present: string[]; missing: string[]; highlights: string[] }
 
 function mentions(line: string, skill: string): boolean {
@@ -5,9 +7,40 @@ function mentions(line: string, skill: string): boolean {
   return new RegExp("(^|[^a-z0-9])" + escaped + "(?![a-z0-9])", "i").test(line)
 }
 
+function matchingSkills(resume: string, skills: string[]) {
+  return new Set(skills.filter((skill) => mentions(resume, skill)))
+}
+
+export type SkillMatch = { shared: string[]; other: string[]; score: number }
+
+export function matchJobs(resume: string, jobs: Job[]) {
+  // Use one vocabulary across all filters and pages. Scan the file once per distinct tag.
+  const skills = matchingSkills(resume, [...new Set(jobs.flatMap(job => job.skills))])
+  const matches = new Map<string, SkillMatch>()
+  for (const job of jobs) {
+    const listed = [...new Set(job.skills)]
+    const shared = listed.filter(skill => skills.has(skill))
+    const other = listed.filter(skill => !skills.has(skill))
+    // Sørensen–Dice similarity balances coverage of the listing and of the résumé.
+    // No tags means unknown, ranked below a measured zero.
+    const score = listed.length ? 2 * shared.length / (skills.size + listed.length) : -1
+    matches.set(job.id, { shared, other, score })
+  }
+  return { skills, matches }
+}
+
+export function bestMatchesFirst(filtered: Job[], matches: Map<string, SkillMatch>) {
+  // A stable sort preserves the existing order (including hiring history) for ties.
+  return filtered.sort((a, b) => {
+    const left = matches.get(a.id)!
+    const right = matches.get(b.id)!
+    return right.score - left.score || right.shared.length - left.shared.length
+  })
+}
+
 // Reuse verbatim evidence. Do not invent a qualification, duration or outcome.
 export function matchResume(resume: string, skills: string[]): Match {
-  const present = skills.filter((skill) => mentions(resume, skill))
+  const present = [...matchingSkills(resume, skills)]
   const missing = skills.filter((skill) => !present.includes(skill))
   const lines = [
     ...new Set(

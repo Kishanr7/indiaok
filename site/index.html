@@ -49,6 +49,15 @@
             />
             <button type="submit" id="search-label" class="primary" form="filters">Search<span class="sr-only"> jobs</span></button>
           </div>
+          <div class="match-tools">
+            <input type="file" id="match-file" accept=".pdf,.docx,.txt" hidden />
+            <button id="match-pick" aria-describedby="match-help">
+              <span data-icon="upload"></span><span id="match-label">Upload résumé to match jobs</span>
+            </button>
+            <button id="match-remove" hidden>Remove résumé</button>
+            <span id="match-help">PDF, DOCX or TXT · Stays on your device</span>
+          </div>
+          <p id="match-status" role="status"></p>
         </div>
       </section>
       <div class="wrap board" id="jobs">
@@ -132,6 +141,12 @@
             </button>
           </div>
           <div id="active" aria-label="Active filters"></div>
+          <details id="match-info" hidden>
+            <summary></summary>
+            <p id="match-skills"></p>
+            <p>The score counts shared skills twice and divides by the total number of skills in both lists.
+              It compares keywords only. Check experience and other requirements separately.</p>
+          </details>
           <p id="notice" role="status" hidden></p>
           <div id="results" aria-busy="true" tabindex="-1"></div>
           <noscript>Enable JavaScript to view and filter jobs.</noscript>

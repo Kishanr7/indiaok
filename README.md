@@ -112,15 +112,17 @@ Jobs in the default view must be open, first seen within 30 days, unexpired and 
 
 Each card’s `history` counts distinct postings from earlier runs on that employer board. It covers all titles, including closed roles, and omits the card itself. The latest stored eligibility label counts once per job ID. `latest_india_ok` is the last sighting of a role in that group. A company’s first successful run shows “No history yet”. Preserve the database to keep this signal.
 
-In the Unclear filter, employers with past `india_ok` roles appear first, then the selected sort applies within each group. This is a lead to check with the employer. It never changes eligibility. Exclusions include many countries and office requirements, so they cannot establish a US-only hiring policy.
+In the Unclear filter, employers with past `india_ok` roles appear first unless you select Best match. This is a lead to check with the employer. It never changes eligibility. Exclusions include many countries and office requirements, so they cannot establish a US-only hiring policy.
 
 ## Searching and tailoring
 
 Open **Job feed** in the header and copy the link into an RSS reader to follow new openings. Choose one or more roles and seniority levels, plus the posting age and eligibility. The optional International employers only filter includes known headquarters outside India. Employers without confirmed headquarters stay in the unfiltered view. Results load 50 at a time. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
 
-Choose **Tailor résumé** and select or drop a PDF with selectable text, a DOCX or a TXT file (up to 5 MB and 40,000 characters). The browser extracts the text on your device, groups common headings and compares the résumé with the job’s skills. Check the preview for missing text or out-of-order columns. Image-only scans need text recognition first.
+Choose **Upload résumé to match jobs** under the search box. A PDF with selectable text, a DOCX or a TXT file works (up to 5 MB and 40,000 characters). **Best match** ranks the whole filtered list before pagination. The score is twice the shared skill count divided by the sum of each list’s unique skill counts. Only skills tagged in the job index count. Your filters, shared links and eligibility stay independent of your résumé. Remove the file or reload the page to clear it.
 
-**Create draft** puts relevant bullets first within each list. Edit the draft before downloading a text file or printing to PDF. IndiaOK never sends the file or text to a server. Closing the dialog clears the résumé from the page.
+**Tailor résumé** reuses the file or lets you choose a separate one. Select **Match jobs with this résumé** in the editor to use that file for ranking. Check the preview for missing text or out-of-order columns. Image-only scans need text recognition first.
+
+**Create draft** puts relevant bullets first within each list. Edit the draft before downloading a text file or printing to PDF. IndiaOK never sends the file or text to a server. Closing the dialog clears the draft and any file used only in the editor.
 
 ## Scheduling
 

@@ -373,6 +373,55 @@ textarea::placeholder {
   outline-offset: 1px;
   border-radius: 7px;
 }
+.match-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  align-items: center;
+  margin-top: 13px;
+  font-size: 0.875rem;
+}
+.match-tools button {
+  min-height: 44px;
+  font-weight: 570;
+  border-radius: 8px;
+  outline-color: #fff;
+}
+#match-pick {
+  background: #092b258c;
+  border: 1px solid #a8e0c6a6;
+  padding-inline: 14px;
+}
+#match-pick svg {
+  color: #a8f5d0;
+}
+#match-remove {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#match-help {
+  font-size: 0.8125rem;
+  color: #ebf6f0;
+}
+#match-status:not(:empty) {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+#match-info {
+  color: var(--body);
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+#match-info summary {
+  color: var(--green);
+  cursor: pointer;
+  font-weight: 560;
+  width: fit-content;
+}
+#match-info p {
+  margin-top: 8px;
+  max-width: 70ch;
+}
 .sort:focus-within {
   outline: 3px solid var(--green);
   outline-offset: 2px;
@@ -730,6 +779,21 @@ fieldset small {
 .skills:empty {
   display: none;
 }
+.match-score {
+  font-weight: 650;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.skill.shared {
+  background: var(--wash);
+  color: var(--green);
+  gap: 4px;
+}
+.skill.shared svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
 .skill {
   min-height: 32px;
   border-radius: 6px;
@@ -1012,6 +1076,16 @@ body:has(dialog[open]) {
   margin-top: 0;
 }
 @media (max-width: 599px) {
+  .match-tools {
+    justify-content: center;
+  }
+  #match-help {
+    width: 100%;
+    text-align: center;
+  }
+  #match-pick {
+    flex-grow: 1;
+  }
   .stats > span:nth-child(2),
   .search [data-icon] {
     display: none;
@@ -1314,6 +1388,13 @@ body:has(dialog[open]) {
   opacity: 1;
 }
 @media (hover: hover) and (pointer: fine) {
+  #match-pick:hover {
+    background: #154c40;
+    border-color: #a8f5d0;
+  }
+  #match-remove:hover {
+    color: #a8f5d0;
+  }
   nav a:hover,
   #feed-help:hover,
   fieldset label:hover,

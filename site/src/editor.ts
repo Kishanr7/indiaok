@@ -1,15 +1,15 @@
 import { $, esc, icon } from "./common"
 import type { Job } from "./jobs"
-import { readResume, resumeSections } from "./resume"
+import { readResume, resumeSections, type ResumeFile } from "./resume"
 import { matchResume, draftResume } from "./tailor"
 
 const dialog = $<HTMLDialogElement>("#editor")
 
-export function tailor(job: Job) {
+export function tailor(job: Job, resume: ResumeFile | undefined, matchJobs: (file: ResumeFile) => void) {
   const panel = $("#panel")
   panel.innerHTML = `<div class="row modal-title">
     <h2 id="modal-title">Tailor your résumé</h2>
-    <button class="icon" id="close" aria-label="Close and clear résumé">${icon("close")}</button>
+    <button class="icon" id="close" aria-label="Close résumé editor">${icon("close")}</button>
   </div>
   <p class="context">${esc(job.title)} · ${esc(job.company)}</p>
   <input type="file" accept=".pdf,.docx,.txt" id="resume" hidden>
@@ -21,7 +21,8 @@ export function tailor(job: Job) {
   </button>
   <p role="status" id="read-status" aria-live="polite"></p>
   <div id="review" hidden></div>
-  <p class="privacy">Your file stays on this device. Closing this window clears the text.</p>`
+  <p class="privacy">Your file stays on this device. Closing this window clears your draft.
+    A résumé used to match jobs stays on this page until you remove it or reload.</p>`
 
   const fileInput = $<HTMLInputElement>("#resume")
   const picker = $<HTMLButtonElement>("#choose")
@@ -32,10 +33,12 @@ export function tailor(job: Job) {
   dialog.onclose = () => {
     reading?.abort()
     panel.replaceChildren()
+    dialog.onclose = null
     $("#printout")?.remove()
   }
 
-  function show(text: string, name: string) {
+  function show(file: ResumeFile) {
+    const { text, name } = file
     const terms = [...new Set(job.skills)]
     const match = matchResume(text, terms)
     const sections = resumeSections(text).map(({ title, lines }) =>
@@ -49,7 +52,10 @@ export function tailor(job: Job) {
       ${terms.length ? `<p><strong>Matching skills</strong> · ${esc(match.present.join(", ") || "None found")}</p>
       ${match.missing.length ? `<details><summary>Other skills in this job (${match.missing.length})</summary>
         <p>${esc(match.missing.join(", "))}</p></details>` : ""}` : ""}
-      <button class="primary" id="create-draft">${icon("file")} Create draft</button>
+      <div class="row actions">
+        <button class="primary" id="create-draft">${icon("file")} Create draft</button>
+        ${file !== resume ? '<button class="secondary" id="match-jobs">Match jobs with this résumé</button>' : ""}
+      </div>
       <div class="resume-preview" aria-label="Résumé details" role="region">${sections.join("")}</div>
     </div>
     <section id="draft" hidden>
@@ -63,6 +69,10 @@ export function tailor(job: Job) {
     const draft = $("#draft")
     const edit = $<HTMLTextAreaElement>("#edit")
     const create = $("#create-draft")
+    if (file !== resume) $("#match-jobs").onclick = () => {
+      dialog.close()
+      matchJobs(file)
+    }
     $("#replace-file").onclick = () => fileInput.click()
     create.onclick = () => {
       if (!edit.value) edit.value = draftResume(text, job.title, match)
@@ -106,7 +116,7 @@ export function tailor(job: Job) {
     try {
       const text = await readResume(file, signal)
       if (signal.aborted || !dialog.open) return
-      show(text, file.name)
+      show({ text, name: file.name })
       status.textContent = ""
     } catch (error) {
       if (!signal.aborted) status.textContent = error instanceof Error ? error.message : "Try another file."
@@ -131,5 +141,6 @@ export function tailor(job: Job) {
     if (file) void load(file)
   }
   dialog.showModal()
-  picker.focus()
+  if (resume) show(resume)
+  else picker.focus()
 }
