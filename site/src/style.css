@@ -182,14 +182,16 @@ nav {
   font-weight: 550;
   font-size: 0.875rem;
 }
-nav a {
+nav a,
+#feed-help {
   position: relative;
   text-decoration: none;
   color: var(--muted);
   gap: 5px;
 }
 nav a[aria-current],
-nav a:hover {
+nav a:hover,
+#feed-help:hover {
   color: var(--green);
 }
 nav a[aria-current]:after {
@@ -743,17 +745,19 @@ body:has(dialog[open]) {
   z-index: 1;
 }
 #editor p,
+#feed p,
 #editor details {
   font-size: 0.94rem;
   color: var(--body);
   margin: 14px 0;
 }
 #editor .context,
-.score {
+#feed [role="status"] {
   font-weight: 620;
   color: var(--green);
 }
-#editor label {
+#editor label,
+#feed label {
   display: block;
   font-weight: 570;
 }
@@ -774,6 +778,98 @@ body:has(dialog[open]) {
 }
 #panel summary {
   cursor: pointer;
+}
+.resume-picker {
+  display: flex;
+  width: 100%;
+  min-height: 184px;
+  flex-direction: column;
+  border: 1px dashed var(--green);
+  background: var(--paper);
+  border-radius: 12px;
+  color: var(--body);
+  padding: 24px 12px;
+  font-size: 0.94rem;
+}
+.resume-picker > * {
+  pointer-events: none;
+}
+.resume-picker strong,
+.resume-picker svg {
+  color: var(--green);
+}
+.resume-picker strong {
+  font-size: 1.05rem;
+}
+.resume-picker svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+.resume-picker:hover,
+.resume-picker.dragging {
+  background: var(--wash);
+}
+.resume-picker small {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+#editor .privacy,
+#feed .privacy {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+#read-status:empty {
+  display: none;
+}
+.file-row,
+.feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 14px;
+}
+.file-row {
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.file-row button {
+  flex-shrink: 0;
+}
+.resume-preview {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 18px;
+  color: var(--body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 0.94rem;
+}
+.resume-preview section + section {
+  margin-top: 18px;
+}
+.resume-preview h3 {
+  color: var(--ink);
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+.feed-actions {
+  flex-wrap: wrap;
+}
+#feed-link {
+  min-width: 0;
+  flex: 1 0 min(100%, 315px);
+  background: var(--paper);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  font-size: 0.93rem;
 }
 #printout {
   display: none;
@@ -848,7 +944,8 @@ body:has(dialog[open]) {
   .results-head .sort {
     margin-left: auto;
   }
-  nav a {
+  nav a,
+  #feed-help {
     font-size: 0.82rem;
   }
   .search input {
