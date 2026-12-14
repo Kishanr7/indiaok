@@ -1,7 +1,9 @@
 import { test } from "node:test"
+import { File } from "node:buffer"
 import assert from "node:assert/strict"
 import { clearSuggestion, day, filterJobs, historyLine, indiaDate, pageSize, relative, type Job } from "../site/src/jobs"
 import { rss } from "../site/src/rss"
+import { fileLimit, readResume, resumeSections } from "../site/src/resume"
 import { draftResume, matchResume } from "../site/src/tailor"
 
 const now = Date.parse("2026-12-13T10:00:00Z")
@@ -138,6 +140,33 @@ test("stale snapshots and expired postings disappear", () => {
   assert.equal(relative(now - day * 2, now), "2 days ago")
   assert.equal(indiaDate(Date.parse("2026-12-12T18:30:00Z")), "2026-12-13")
 })
+test("résumé preview keeps contact details and groups headings and inline skills", async () => {
+  const file = new File(
+    ["Sam\r\nsam@example.org\r\nSkills: Python, SQL\r\nWork Experience\r\n- Built dashboards\r\nEducation\r\nExample College"],
+    "resume.TXT",
+  )
+  const text = await readResume(file, new AbortController().signal)
+  assert.deepEqual(resumeSections(text), [
+    { title: "", lines: ["Sam", "sam@example.org"] },
+    { title: "Skills", lines: ["Python, SQL"] },
+    { title: "Work Experience", lines: ["- Built dashboards"] },
+    { title: "Education", lines: ["Example College"] },
+  ])
+  assert.deepEqual(matchResume(text, ["SQL", "Excel"]).present, ["SQL"])
+})
+
+test("résumé picker rejects unusable files and discards cancelled reads", async () => {
+  const controller = new AbortController()
+  const read = (file: File) => readResume(file, controller.signal)
+  await assert.rejects(read(new File(["invalid"], "resume.doc")), /PDF, DOCX or TXT/)
+  await assert.rejects(read(new File([], "empty.txt")), /empty/)
+  await assert.rejects(read(new File(["   "], "blank.txt")), /readable text/)
+  await assert.rejects(read(new File(["x".repeat(40001)], "long.txt")), /40,000/)
+  await assert.rejects(read(new File([new Uint8Array(fileLimit + 1)], "large.pdf")), /5 MB/)
+  controller.abort()
+  await assert.rejects(read(new File(["Sam"], "resume.txt")), { name: "AbortError" })
+})
+
 test("draft keeps history, prioritizes matching bullets, and avoids invented skills", () => {
   const text =
     "Sam\nsam@example.org\nFirst role\n- Led sprint reviews\n- Monitored SQL data loads in Airflow\nSecond role\n- Used NoSQL and TypeScript"

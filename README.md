@@ -6,7 +6,7 @@ Remote job boards mix in roles restricted to US or EU residents, keep old listin
 
 ## Quickstart
 
-Use Python 3.12 and Node.js 22 with npm. In the repository root, create and activate a virtual environment.
+Use Python 3.12 and Node.js 22.13 or newer with npm. In the repository root, create and activate a virtual environment.
 
 ```sh
 python -m venv .venv
@@ -116,9 +116,11 @@ In the Unclear filter, employers with past `india_ok` roles appear first, then t
 
 ## Searching and tailoring
 
-Use the RSS link in the header of the built site to subscribe. Choose one or more roles and seniority levels, plus the posting age and eligibility. The optional International employers only filter includes known headquarters outside India. Employers without confirmed headquarters stay in the unfiltered view. Results load 50 at a time. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
+Open **Job feed** in the header and copy the link into an RSS reader to follow new openings. Choose one or more roles and seniority levels, plus the posting age and eligibility. The optional International employers only filter includes known headquarters outside India. Employers without confirmed headquarters stay in the unfiltered view. Results load 50 at a time. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
 
-**Tailor résumé** compares pasted text against editable terms from the job. It surfaces matching lines and puts relevant bullets first within each contiguous list. It preserves the rest of the history. Check the editable draft, then download text or print to PDF. This is a keyword comparison. Confirm your qualifications before applying. Résumé text stays in the tab until the dialog closes. There is no upload, account or external AI service.
+Choose **Tailor résumé** and select or drop a PDF with selectable text, a DOCX or a TXT file (up to 5 MB and 40,000 characters). The browser extracts the text on your device, groups common headings and compares the résumé with the job’s skills. Check the preview for missing text or out-of-order columns. Image-only scans need text recognition first.
+
+**Create draft** puts relevant bullets first within each list. Edit the draft before downloading a text file or printing to PDF. IndiaOK never sends the file or text to a server. Closing the dialog clears the résumé from the page.
 
 ## Scheduling
 
