@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" data-type="software">
   <head>
     <meta charset="UTF-8" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
@@ -22,89 +24,99 @@
   <body>
     <a href="#about" class="skip">Skip to content</a>
     <header></header>
-    <main class="wrap prose" id="about">
-      <h1>How IndiaOK works</h1>
-      <p>
-        You find a remote job, spend an hour on your résumé, then spot “US residents only” at the bottom
-        of the page. IndiaOK puts the location requirement next to the job title.
-      </p>
-      <h2>Can I work from India?</h2>
-      <p>
-        <strong>India eligible</strong> means the employer offers remote work and names India or an
-        Indian city. Sometimes the whole quote is “India” because the employer lists the country and the
-        work arrangement in separate fields.
-      </p>
-      <p>
-        <strong>APAC or worldwide</strong> means India falls within a broader hiring region. Individual
-        countries may still have payroll restrictions. Check the employer’s terms and working hours
-        before you apply.
-      </p>
-      <p>
-        The <strong>Unclear</strong> filter shows jobs where we couldn’t confirm remote work from India.
-        They stay out of the main list. We hide on-site and hybrid roles and jobs with conflicting
-        location requirements.
-      </p>
-      <h2>Has this company listed remote jobs in India before?</h2>
-      <p>
-        History starts with our first pipeline run for each company. New companies show
-        <strong>No history yet</strong>. We count other jobs we saw on earlier checks, including closed
-        jobs and roles outside data. Each posting counts once, even if we see it every day. The month
-        tells you when we last saw an opening that explicitly allowed remote work in India.
-      </p>
-      <p>
-        In the Unclear view, companies with earlier India openings appear first. Past listings tell you
-        where a company has advertised jobs. They don’t confirm a hire or eligibility for this job.
-      </p>
-      <h2>Where do the jobs come from?</h2>
-      <p>
-        We check public company listings on Greenhouse, Lever, Ashby, Workable, SmartRecruiters,
-        Pinpoint, Recruitee, Personio, JazzHR, Teamtailor, Breezy HR, Rippling and Manatal.
-        On those listings, Apply takes you to the employer’s application page.
-      </p>
-      <p>
-        We also check <a href="https://himalayas.app/">Himalayas</a>,
-        <a href="https://jobicy.com/">Jobicy</a>, <a href="https://remoteok.com/">Remote OK</a>
-        and <a href="https://remotive.com/">Remotive</a>. Those cards name the source and link
-        there to apply. Remotive delays its public listings by 24 hours. The RSS feed omits
-        Himalayas and Remotive listings to respect their sharing rules.
-      </p>
-      <p>
-        International employers only shows companies whose headquarters we can place outside
-        India. Companies with unknown headquarters stay in the unfiltered list.
-      </p>
-      <p>
-        We look for data engineering, data analyst, data science, BI development and ML / AI engineering roles. A job can
-        appear in more than one category. The seniority filter uses the title, so leave it unchecked to
-        include jobs without a stated level.
-      </p>
-      <h2>How recent are they?</h2>
-      <p>
-        The main list covers the last 30 days. Select Older to check still-open roles from 31–60
-        days ago. “First seen” means the original posting date is unknown. The daily count
-        resets at midnight in India.
-      </p>
-      <p>
-        We check curated boards twice an hour, other employer boards up to four hours apart, and
-        partner feeds every one to six hours. A job that disappears from a board is removed on its
-        next successful check. An employer can still close a job between checks.
-      </p>
-      <h2>Where does my résumé go?</h2>
-      <p>
-        Choose a PDF with selectable text, a Word document (.docx) or a text file up to 5 MB.
-        Your browser reads it on this device. Check the extracted text, especially if your résumé
-        uses columns. The editor compares your text with skills in the job listing, then moves
-        matching bullet points higher within each position. Review the draft before saving it as text or
-        printing to PDF. Closing the editor clears the text.
-      </p>
-      <p>
-        Saved jobs and application marks stay in this browser. Anyone with a search link can see your
-        filters, but they won’t see your saved jobs or résumé.
-      </p>
-      <p>
-        IndiaOK is free.
-        <a href="https://github.com/Kishanr7/indiaok">View the code or suggest a company on GitHub</a>.
-      </p>
-      <p><a href="/">← Back to jobs</a></p>
+    <main id="about">
+      <div class="hero" data-enter>
+        <div class="landscape">
+          <img src="/src/munnar-tea.webp" width="1440" height="740" alt=""
+            fetchpriority="high" data-source="stand-in" data-subject="Tea gardens in Munnar, Kerala" />
+        </div>
+        <div class="wrap">
+          <h1>How <em>IndiaOK</em> works</h1>
+          <p>
+            You find a remote job, spend an hour on your résumé, then spot “US residents only” at the bottom
+            of the page. IndiaOK puts the location requirement next to the job title.
+          </p>
+        </div>
+      </div>
+      <article class="wrap prose">
+        <h2>Can I work from India?</h2>
+        <p>
+          <strong>India eligible</strong> means the employer offers remote work and names India or an
+          Indian city. Sometimes the whole quote is “India” because the employer lists the country and the
+          work arrangement in separate fields.
+        </p>
+        <p>
+          <strong>APAC or worldwide</strong> means India falls within a broader hiring region. Individual
+          countries may still have payroll restrictions. Check the employer’s terms and working hours
+          before you apply.
+        </p>
+        <p>
+          The <strong>Unclear</strong> filter shows jobs where we couldn’t confirm remote work from India.
+          They stay out of the main list. We hide on-site and hybrid roles and jobs with conflicting
+          location requirements.
+        </p>
+        <h2>Has this company listed remote jobs in India before?</h2>
+        <p>
+          History starts with our first pipeline run for each company. New companies show
+          <strong>No history yet</strong>. We count other jobs we saw on earlier checks, including closed
+          jobs and roles outside data. Each posting counts once, even if we see it every day. The month
+          tells you when we last saw an opening that explicitly allowed remote work in India.
+        </p>
+        <p>
+          In the Unclear view, companies with earlier India openings appear first. Past listings tell you
+          where a company has advertised jobs. They don’t confirm a hire or eligibility for this job.
+        </p>
+        <h2>Where do the jobs come from?</h2>
+        <p>
+          We check public company listings on Greenhouse, Lever, Ashby, Workable, SmartRecruiters,
+          Pinpoint, Recruitee, Personio, JazzHR, Teamtailor, Breezy HR, Rippling and Manatal.
+          On those listings, Apply takes you to the employer’s application page.
+        </p>
+        <p>
+          We also check <a href="https://himalayas.app/">Himalayas</a>,
+          <a href="https://jobicy.com/">Jobicy</a>, <a href="https://remoteok.com/">Remote OK</a>
+          and <a href="https://remotive.com/">Remotive</a>. Those cards name the source and link
+          there to apply. Remotive delays its public listings by 24 hours. The RSS feed omits
+          Himalayas and Remotive listings to respect their sharing rules.
+        </p>
+        <p>
+          International employers only shows companies whose headquarters we can place outside
+          India. Companies with unknown headquarters stay in the unfiltered list.
+        </p>
+        <p>
+          We look for data engineering, data analyst, data science, BI development and ML / AI engineering roles. A job can
+          appear in more than one category. The seniority filter uses the title, so leave it unchecked to
+          include jobs without a stated level.
+        </p>
+        <h2>How recent are they?</h2>
+        <p>
+          The main list covers the last 30 days. Select Older to check still-open roles from 31–60
+          days ago. “First seen” means the original posting date is unknown. The daily count
+          resets at midnight in India.
+        </p>
+        <p>
+          We check curated boards twice an hour, other employer boards up to four hours apart, and
+          partner feeds every one to six hours. A job that disappears from a board is removed on its
+          next successful check. An employer can still close a job between checks.
+        </p>
+        <h2>Where does my résumé go?</h2>
+        <p>
+          Choose a PDF with selectable text, a Word document (.docx) or a text file up to 5 MB.
+          Your browser reads it on this device. Check the extracted text, especially if your résumé
+          uses columns. The editor compares your text with skills in the job listing, then moves
+          matching bullet points higher within each position. Review the draft before saving it as text or
+          printing to PDF. Closing the editor clears the text.
+        </p>
+        <p>
+          Saved jobs and application marks stay in this browser. Anyone with a search link can see your
+          filters, but they won’t see your saved jobs or résumé.
+        </p>
+        <p>
+          IndiaOK is free.
+          <a href="https://github.com/Kishanr7/indiaok">View the code or suggest a company on GitHub</a>.
+        </p>
+        <p><a class="back" href="/"><span data-icon="back"></span>Back to jobs</a></p>
+      </article>
     </main>
     <footer></footer>
     <script type="module" src="/src/about.ts"></script>
