@@ -122,7 +122,9 @@ Choose **Upload résumé to match jobs** under the search box. A PDF with select
 
 **Tailor résumé** reuses the file or lets you choose a separate one. Select **Match jobs with this résumé** in the editor to use that file for ranking. Check the preview for missing text or out-of-order columns. Image-only scans need text recognition first.
 
-**Create draft** puts relevant bullets first within each list. Edit the draft before downloading a text file or printing to PDF. IndiaOK never sends the file or text to a server. Closing the dialog clears the draft and any file used only in the editor.
+If the file contains no recognised skills, the board keeps your chosen sort and shows no percentages. Each scored job shows how many skills the two lists share below the eligibility evidence.
+
+**Create draft** reorders existing bullets within each list. A keyword mention never adds a new qualification. Edit the draft before downloading a text file or printing to PDF. IndiaOK never sends the file or text to a server. The editor asks before discarding changes. Closing it clears the draft and any file used only in the editor.
 
 ## Scheduling
 

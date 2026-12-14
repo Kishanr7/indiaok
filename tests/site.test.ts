@@ -181,6 +181,24 @@ test("equal matches retain newest-first order and replacing the résumé recompu
   assert.deepEqual(rank("unrelated"), ["b", "a", "c"])
 })
 
+test("no recognised résumé skills means no scores and no change to the chosen order", () => {
+  const jobs = [b, a, { ...a, id: "empty", skills: [] }]
+  const { skills, matches } = matchJobs("NoSQL instead of JavaScript", jobs)
+  assert.equal(skills.size, 0)
+  assert.equal(matches.size, 0)
+  assert.deepEqual(bestMatchesFirst(jobs, matches).map(job => job.id), ["b", "a", "empty"])
+})
+
+test("a draft never turns a keyword mention into a claim of experience", () => {
+  const note = "No experience with SQL, Python or Spark"
+  const text = "Sam\nExperience\n- " + note
+  const match = matchResume(text, ["SQL", "Python", "Spark"])
+  assert.equal(match.present.length, 3)
+  const draft = draftResume(text, a.title, match)
+  assert.ok(draft.includes(note))
+  assert.doesNotMatch(draft.replace(note, ""), /SQL|Python|Spark|Relevant skills/)
+})
+
 test("résumé preview keeps contact details and groups headings and inline skills", async () => {
   const file = new File(
     ["Sam\r\nsam@example.org\r\nSkills: Python, SQL\r\nWork Experience\r\n- Built dashboards\r\nEducation\r\nExample College"],

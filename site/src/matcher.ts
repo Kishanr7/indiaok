@@ -6,42 +6,57 @@ import { bestMatchesFirst, matchJobs } from "./tailor"
 export function initMatcher(setMatching: (active: boolean) => void) {
   const input = $<HTMLInputElement>("#match-file")
   const pick = $<HTMLButtonElement>("#match-pick")
+  const label = $("#match-label")
+  const upload = label.textContent!
   const remove = $("#match-remove")
+  const name = $("#match-name")
+  const help = $("#match-help")
+  const hint = help.textContent
   const status = $("#match-status")
   const info = $<HTMLDetailsElement>("#match-info")
   const summary = info.querySelector("summary")!
+  const recovery = $("#match-recovery")
   let reading: AbortController | undefined
   let resume: ResumeFile | undefined
   let index: ReturnType<typeof matchJobs> | undefined
   let jobs: Job[] = []
 
-  function updateJobs(items: Job[]) {
+  function updateJobs(items: Job[], fileChanged = false) {
+    const wasAvailable = !!index?.skills.size
     jobs = items
     index = resume && matchJobs(resume.text, jobs)
-    $("#match-skills").textContent = index?.skills.size
-      ? "Skills found in your résumé: " + [...index.skills].join(", ") + "."
-      : ""
+    const skills = index ? [...index.skills].sort() : []
+    const available = skills.length > 0
+    $("#skill-count").textContent = `${skills.length} ${skills.length === 1 ? "skill" : "skills"} found in your résumé`
+    $("#match-skills").replaceChildren(...skills.map(skill => {
+      const item = document.createElement("li")
+      item.textContent = skill
+      return item
+    }))
+    info.hidden = !available
+    recovery.hidden = !resume || available || !jobs.length
+    if (fileChanged || wasAvailable !== available) setMatching(available)
   }
 
   function use(file?: ResumeFile) {
     reading?.abort()
     resume = file
-    updateJobs(jobs)
     input.value = ""
-    $("#match-label").textContent = resume ? "Change résumé" : "Upload résumé to match jobs"
+    name.hidden = !resume
+    name.textContent = name.title = file?.name || ""
+    label.textContent = resume ? "Change" : upload
+    pick.setAttribute("aria-label", resume ? "Change résumé" : upload)
     remove.hidden = !resume
-    $("#match-help").textContent = resume ? "Cleared on reload" : "PDF, DOCX or TXT · Stays on your device"
+    help.textContent = resume ? "On this page only" : hint
     info.open = false
-    info.hidden = !resume
+    $("#match-count").textContent = ""
     status.textContent = ""
-    setMatching(!!resume)
-    if (resume) {
-      pick.scrollIntoView({ block: "nearest" })
-      summary.focus({ preventScroll: true })
-    } else {
-      summary.textContent = ""
-      pick.focus({ preventScroll: true })
-    }
+    updateJobs(jobs, true)
+    const next = !info.hidden ? summary : !recovery.hidden ? recovery : pick
+    next.focus({ preventScroll: true })
+    // Bring the first comparison into view while keeping the file controls nearby.
+    if (resume) $(".search").scrollIntoView({ block: "start" })
+    next.scrollIntoView({ block: "nearest" })
   }
 
   pick.onclick = () => input.click()
@@ -64,19 +79,18 @@ export function initMatcher(setMatching: (active: boolean) => void) {
   }
 
   function rank(filtered: Job[], bestMatch: boolean) {
-    if (!index) return
-    const { skills, matches } = index
+    if (!index?.skills.size) return
+    const { matches } = index
     const count = filtered.filter(job => matches.get(job.id)!.shared.length).length
-    const message = !skills.size ? "No recognised skills found"
-      : !count ? "No shared skills in these results"
+    $("#match-count").textContent = !count ? "No shared skills in these results"
       : `${count} ${count === 1 ? "job" : "jobs"} with matching skills`
-    summary.textContent = message + " · Details"
     if (bestMatch && count) bestMatchesFirst(filtered, matches)
   }
 
   return {
     updateJobs, use, rank,
     get resume() { return resume },
+    get skillCount() { return index?.skills.size || 0 },
     match: (job: Job) => index?.matches.get(job.id),
   }
 }
