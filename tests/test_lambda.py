@@ -3,16 +3,18 @@
 import gzip
 import io
 import json
-import os
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from indiaok.models import Company, Job
 from scripts.lambda_function import STATE, handler
 
 
-def test_history_round_trip() -> None:
+def test_history_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BUCKET", "test")
     bucket: dict[str, bytes] = {}
     s3 = MagicMock()
     s3.exceptions.NoSuchKey = KeyError
@@ -38,7 +40,6 @@ def test_history_round_trip() -> None:
     )
     with (
         patch.dict(sys.modules, {"boto3": aws}),
-        patch.dict(os.environ, BUCKET="test"),
         patch("indiaok.run.companies", return_value=[board]),
         patch("indiaok.sources.fetch", return_value=[role]),
     ):

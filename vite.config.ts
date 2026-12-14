@@ -4,17 +4,33 @@ import { existsSync, readFileSync } from "node:fs"
 import { rss } from "./site/src/rss"
 import { indiaDate } from "./site/src/jobs"
 
+// A clean checkout has no refresh output. Never substitute demo data on a publishing run.
+function previewFeeds(): Record<string, string> {
+  if (process.env.GITHUB_ACTIONS && process.env.GITHUB_EVENT_NAME !== "pull_request") return {}
+  if (existsSync("site/data/jobs.json")) return {}
+  const now = new Date().toISOString()
+  const job = JSON.parse(readFileSync("site/data/fixture.json", "utf8"))
+  return {
+    "data/jobs.json": JSON.stringify([{ ...job, first_seen_at: now }]),
+    "data/unclear.json": "[]",
+    "data/older.json": "[]",
+    "data/meta.json": JSON.stringify({
+      last_run: now, jobs_shown: 1, companies_verified: 1, companies_checked: 1, failures: [],
+    }),
+  }
+}
+
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy": [
     "default-src 'none'",
-    "script-src 'self'",
+    "script-src 'self' https://static.cloudflareinsights.com",
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
@@ -39,11 +55,22 @@ export default defineConfig({
   plugins: [
     {
       name: "copy-public-feed",
+      configureServer(server) {
+        const preview = previewFeeds()
+        server.middlewares.use((req, res, next) => {
+          const path = req.url?.split("?")[0].slice(1) ?? ""
+          if (!Object.hasOwn(preview, path) || existsSync("site/data/jobs.json")) return next()
+          res.setHeader("Content-Type", "application/json")
+          res.end(preview[path])
+        })
+      },
       generateBundle() {
+        const preview = previewFeeds()
         this.emitFile({ type: "asset", fileName: "_headers", source: pagesHeaders })
         for (const fileName of ["data/jobs.json", "data/unclear.json", "data/meta.json", "data/older.json"]) {
           const path = resolve("site", fileName)
-          const raw = fileName === "data/older.json" && !existsSync(path) ? "[]" : readFileSync(path, "utf8")
+          const raw = preview[fileName] ??
+            (fileName === "data/older.json" && !existsSync(path) ? "[]" : readFileSync(path, "utf8"))
           if (fileName === "data/jobs.json") {
             this.emitFile({ type: "asset", fileName: "feed.xml", source: rss(JSON.parse(raw),Date.now()) })
           }

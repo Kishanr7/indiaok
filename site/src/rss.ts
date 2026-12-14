@@ -3,10 +3,12 @@ import { filterJobs, posted, type Job } from "./jobs"
 const xml = (text: string) => text.replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
   .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
 
+const restricted = (name = "") => ["himalayas", "remotive"].includes(name.trim().toLowerCase())
+
 export function rss(jobs: Job[], now: number) {
   // Only syndicate employer listings and partners that permit linked RSS items.
   const items = filterJobs(jobs, new URLSearchParams(), {}, now)
-    .filter(j => !["himalayas", "remotive"].includes(j.source) &&
+    .filter(j => !restricted(j.source) && !restricted(j.via) &&
       (!j.via || ["jobicy", "remoteok"].includes(j.source)))
     .slice(0,50)
     .map(j => {

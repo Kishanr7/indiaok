@@ -62,6 +62,8 @@ test("RSS credits permitted sources, escapes text and excludes stale and restric
     { ...b, source:"remoteok", via:"Remote OK", apply_url:"https://remoteok.com/jobs/1" },
     { ...b, source:"jobicy", via:"Jobicy", apply_url:"https://jobicy.com/jobs/1" },
     ...["himalayas","remotive"].map(source=>({...a, source, company: "restricted"})),
+    { ...a, source: "Himalayas", company: "restricted" },
+    { ...a, source: "jobicy", via: "Himalayas", company: "restricted" },
     { ...a, title: "old", posted_at:age(31) },
     { ...a, title: "uncertain", eligibility:"unclear" },
   ],now)
