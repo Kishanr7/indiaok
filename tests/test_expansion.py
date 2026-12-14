@@ -188,11 +188,9 @@ def test_partner_rows(ats: Source, name: str, expected: str) -> None:
         assert job.id == "21" and job.description == "SQL & Tableau"
 
 
-def test_key_limited_to_himalayas_and_remotive_no_retries() -> None:
-    with (
-        patch.dict("os.environ", HIMALAYAS_API_KEY="test-only"),
-        patch("indiaok.sources.urlopen") as request,
-    ):
+def test_key_limited_to_himalayas_and_remotive_no_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HIMALAYAS_API_KEY", "test-only")
+    with patch("indiaok.sources.urlopen") as request:
         request.return_value.__enter__.return_value.read.return_value = b"{}"
         get_json("https://himalayas.app/jobs/api/search")
         assert request.call_args.args[0].unredirected_hdrs["Authorization"] == "Bearer test-only"

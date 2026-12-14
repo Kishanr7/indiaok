@@ -1,0 +1,16 @@
+{
+  "id": "ashby:example:demo",
+  "company": "Example Company (demo)",
+  "title": "Data Engineer",
+  "source": "ashby",
+  "via": "",
+  "apply_url": "https://example.org/",
+  "eligibility": "india_ok",
+  "evidence": "Remote within India",
+  "employment": "Full-time",
+  "posted_at": null,
+  "deadline": null,
+  "roles": ["engineering"],
+  "skills": ["SQL", "Python"],
+  "salary": ""
+}
