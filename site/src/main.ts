@@ -13,16 +13,22 @@ import {
   type Flags,
 } from "./jobs"
 import { initFilters } from "./filters"
+import { initMatcher } from "./matcher"
 import { tailor } from "./editor"
 
 layout()
 const results = $("#results")
+const compactCards = matchMedia("(max-width: 599px)")
 let visible = pageSize
 let currentFilter = ""
 let jobs: Job[] = [],
   flags: Flags = {},
   meta: Meta
-const { params, summary, bySkill } = initFilters(display)
+const { params, summary, bySkill, setMatching, bestMatch } = initFilters(display)
+const matcher = initMatcher(active => {
+  visible = pageSize
+  setMatching(active)
+})
 const view = params.get("view")
 try {
   flags = JSON.parse(localStorage.getItem("indiaok-jobs") || "{}") || {}
@@ -64,10 +70,18 @@ function card(j: Job, now: number) {
   const unclear = j.eligibility === "unclear"
   const when = posted(j)
   const employment = j.employment.replace("FullTime", "Full-time").replace("PartTime", "Part-time")
-  const tags = j.skills.map(
-    (skill) =>
-      `<button class="skill" data-skill="${esc(skill)}" title="Search for ${esc(skill)}">${esc(skill)}</button>`,
-  )
+  const match = matcher.match(j)
+  const tags = (match ? [...match.shared, ...match.other] : j.skills).map(skill => {
+    const shared = match?.shared.includes(skill)
+    const check = shared ? icon("check") + '<span class="sr-only">On your résumé: </span>' : ""
+    return `<button class="skill${shared ? " shared" : ""}" data-skill="${esc(skill)}"
+      title="Search for ${esc(skill)}">${check}${esc(skill)}</button>`
+  })
+  const score = !match ? "" : match.score < 0 ? '<p class="terms">No skills listed</p>' :
+    `<p class="match-score">
+      <strong>${Math.round(match.score * 100)}% skill match</strong>
+      <span>${match.shared.length} shared · ${match.shared.length + match.other.length} listed · ${matcher.skillCount} on résumé</span>
+    </p>`
   const expanded = expandedIds.has(j.id)
   const source = esc(j.via || sourceLabels[j.source] || j.source)
   const creditURL = j.source === "himalayas" ? "https://himalayas.app/" : j.apply_url
@@ -92,11 +106,14 @@ function card(j: Job, now: number) {
   )
   const extra = tags.length > 3 || conditions.some((line) => line !== hours)
   const label = esc(j.title + " at " + j.company)
+  const mark = `<button class="text mark" data-action="applied" aria-pressed="${applied}" title="${applied ? "Undo applied" : "Mark as applied"}">${appliedLabel(applied)}</button>`
+  const edit = `<button class="secondary" data-action="tailor">${icon("file")}Tailor résumé</button>`
+  const apply = `<a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on ${j.via ? source : "company site"} ${icon("open")}</a>`
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
       <h3>${esc(j.title)}</h3>
       <div class="card-tools">
-        <button class="text mark" data-action="applied" aria-pressed="${applied}" title="${applied ? "Undo applied" : "Mark as applied"}">${appliedLabel(applied)}</button>
+        ${compactCards.matches ? "" : mark}
         <button class="icon" data-action="link" title="Copy job link" aria-label="Copy link to ${label}">${icon("link")}</button>
         <button class="icon save" data-action="saved" aria-pressed="${saved}" title="${saved ? "Remove saved job" : "Save job"}" aria-label="Save ${label}">${icon("save")}</button>
       </div>
@@ -118,12 +135,12 @@ function card(j: Job, now: number) {
             .join("")
         : ""
     }
+    ${score}
     <div class="card-bottom">
       <div class="skills">${tags.slice(0, expanded ? tags.length : 3).join("")}
       ${extra ? `<button class="text more" data-action="more" aria-expanded="${expanded}">${expanded ? "Show less" : tags.length > 3 ? "+" + (tags.length - 3) + " more" : "More details"}</button>` : ""}</div>
       <div class="card-actions">
-        <button class="secondary" data-action="tailor">${icon("file")}Tailor résumé</button>
-        <a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on ${j.via ? source : "company site"} ${icon("open")}</a>
+        ${compactCards.matches ? apply + edit + mark : edit + apply}
       </div>
     </div>
   </article>`
@@ -158,6 +175,7 @@ function display() {
   $("#stats").innerHTML =
     `<span><i></i>${today} new today</span><span>${meta.companies_checked} boards checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
   const filtered = filterJobs(jobs, params, flags, now)
+  matcher.rank(filtered, bestMatch())
   const kind = view === "saved" ? "saved" : view === "applied" ? "applied" : "open"
   $("#count").textContent = `${filtered.length} ${kind} ${filtered.length === 1 ? "job" : "jobs"}`
   summary(jobs, flags, now, filtered.length)
@@ -165,7 +183,8 @@ function display() {
   const alerts = []
   if (params.get("eligibility") === "unclear")
     alerts.push(
-      "Check with the employer before applying. Remote work from India isn’t confirmed. Companies that previously listed remote roles in India appear first.",
+      "Check with the employer before applying. Remote work from India isn’t confirmed." +
+      (bestMatch() ? "" : " Companies that previously listed remote roles in India appear first."),
     )
   if (meta.failures.length)
     alerts.push(
@@ -200,6 +219,8 @@ function display() {
     )
 }
 
+// Keep keyboard traversal in visual order when the card actions move on mobile.
+compactCards.onchange = display
 $("#share").onclick = () => share(location.href)
 results.onclick = (e) => {
   const button = (e.target as Element).closest("button")
@@ -223,7 +244,7 @@ results.onclick = (e) => {
     if (params.get("days") === "60") link.set("days","60")
     return share(location.origin + "/?" + link)
   }
-  if (action === "tailor") return tailor(job)
+  if (action === "tailor") return tailor(job, matcher.resume, matcher.use)
   if (action === "saved" || action === "applied") {
     const key: Flag = action
     const state = (flags[job.id] ||= {})
@@ -283,6 +304,7 @@ async function load() {
     jobs = [...items, ...pending, ...older]
       .filter((j: Job) => /^https:\/\//.test(j.apply_url))
       .map((j: Job) => ({ ...j, roles: j.roles || [] }))
+    matcher.updateJobs(jobs)
     meta = stats
     display()
   } catch {

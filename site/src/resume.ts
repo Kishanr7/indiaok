@@ -1,4 +1,5 @@
 export const fileLimit = 5 * 1024 * 1024
+export type ResumeFile = { name: string; text: string }
 
 export function resumeSections(text: string) {
   const heading = /^(?:(?:professional|career|personal|technical|core|relevant|work|employment|selected|academic|key) )?(?:profile|summary|objective|experience|history|skills|skills & tools|education|qualifications|projects|certifications?|achievements|awards|languages|publications|interests|training|internships|contact(?: details)?|about me)$/i

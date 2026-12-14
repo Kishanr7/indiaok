@@ -20,14 +20,31 @@ export function initFilters(render: () => void) {
     for (const key of ["q", "sort", "days", "level", "eligibility", "role", "international"]) params.delete(key)
     for (const [key, value] of new FormData(form)) {
       const text = String(value).trim()
+      if (key === "sort" && text === "match") continue // The recipient won't have this résumé.
       if (text && !(key === "days" && text === "30")) params.append(key, text)
     }
     history.replaceState(null, "", location.pathname + (params.size ? "?" + params : ""))
     render()
   }
 
+  let previousSort = sort.value
+  const bestMatch = () => sort.value === "match"
+  function setMatching(active: boolean) {
+    if (active) {
+      if (!bestMatch()) previousSort = sort.value
+      if (!sort.querySelector('[value="match"]')) sort.add(new Option("Best match", "match"), 0)
+      sort.value = "match"
+    } else {
+      if (bestMatch()) sort.value = previousSort
+      sort.querySelector('[value="match"]')?.remove()
+    }
+    sync(active)
+  }
+
   function clear() {
+    const keep = bestMatch()
     form.reset()
+    sort.value = keep ? "match" : ""
     sync()
     if (!sheet.open) query.focus()
   }
@@ -111,5 +128,5 @@ export function initFilters(render: () => void) {
     $("#jobs").scrollIntoView()
   }
   sync(false)
-  return { params, summary, bySkill }
+  return { params, summary, bySkill, setMatching, bestMatch }
 }

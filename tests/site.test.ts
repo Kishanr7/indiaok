@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { clearSuggestion, day, filterJobs, historyLine, indiaDate, pageSize, relative, type Job } from "../site/src/jobs"
 import { rss } from "../site/src/rss"
 import { fileLimit, readResume, resumeSections } from "../site/src/resume"
-import { draftResume, matchResume } from "../site/src/tailor"
+import { bestMatchesFirst, draftResume, matchJobs, matchResume } from "../site/src/tailor"
 
 const now = Date.parse("2026-12-13T10:00:00Z")
 const age = (n: number) => new Date(now - day * n).toISOString()
@@ -140,6 +140,65 @@ test("stale snapshots and expired postings disappear", () => {
   assert.equal(relative(now - day * 2, now), "2 days ago")
   assert.equal(indiaDate(Date.parse("2026-12-12T18:30:00Z")), "2026-12-13")
 })
+test("best match ranks all filtered jobs before pagination, without changing eligibility", () => {
+  const recent = Array.from({ length: pageSize }, (_, i) => ({
+    ...b, id: String(i), skills: ["SQL"],
+  }))
+  const jobs: Job[] = [...recent, a, { ...a, id: "stale", posted_at: age(31) },
+    { ...a, id: "unclear", eligibility: "unclear" }]
+  const { matches } = matchJobs("SQL, PowerBI, AIRFLOW", jobs)
+  const filtered = filterJobs(jobs, new URLSearchParams(), {}, now)
+  assert.equal(filtered.indexOf(a), pageSize)
+  assert.equal(bestMatchesFirst(filtered, matches)[0], a)
+  assert.equal(filtered.length, pageSize + 1)
+  assert.equal(matches.get(a.id)?.score, 1)
+  assert.equal(matches.get("0")?.score, 0.5)
+  assert.deepEqual(filterJobs(jobs, new URLSearchParams("role=engineering"), {}, now), [a])
+})
+
+test("a broad skill overlap beats a single hit and unknown skills sort last", () => {
+  const jobs = [
+    { ...b, id: "unknown", skills: [] },
+    { ...b, id: "none", skills: ["Java", "SQL"] },
+    { ...b, id: "one", skills: ["Python", "Python"] },
+    { ...a, skills: ["Python", "NoSQL", "Power BI", "Spark"] },
+  ]
+  const { skills, matches } = matchJobs("NoSQL, Python, Power BI, JavaScript", jobs)
+  assert.deepEqual([...skills].sort(), ["NoSQL", "Power BI", "Python"])
+  assert.deepEqual(matches.get("none")?.shared, [])
+  assert.deepEqual(matches.get(a.id)?.other, ["Spark"])
+  assert.deepEqual(bestMatchesFirst(jobs, matches).map(j => j.id), ["a", "one", "none", "unknown"])
+  assert.equal(matches.get("one")?.score, 0.5)
+  assert.deepEqual(matches.get("a")?.shared, ["Python", "NoSQL", "Power BI"])
+})
+
+test("equal matches retain newest-first order and replacing the résumé recomputes scores", () => {
+  const jobs = [a, b, { ...a, id: "c", skills: ["Excel"] }]
+  const sorted = filterJobs(jobs, new URLSearchParams(), {}, now)
+  const rank = (text: string) => bestMatchesFirst([...sorted], matchJobs(text, jobs).matches).map(j => j.id)
+  assert.deepEqual(rank("SQL"), ["b", "a", "c"])
+  assert.deepEqual(rank("Excel"), ["c", "b", "a"])
+  assert.deepEqual(rank("unrelated"), ["b", "a", "c"])
+})
+
+test("no recognised résumé skills means no scores and no change to the chosen order", () => {
+  const jobs = [b, a, { ...a, id: "empty", skills: [] }]
+  const { skills, matches } = matchJobs("NoSQL instead of JavaScript", jobs)
+  assert.equal(skills.size, 0)
+  assert.equal(matches.size, 0)
+  assert.deepEqual(bestMatchesFirst(jobs, matches).map(job => job.id), ["b", "a", "empty"])
+})
+
+test("a draft never turns a keyword mention into a claim of experience", () => {
+  const note = "No experience with SQL, Python or Spark"
+  const text = "Sam\nExperience\n- " + note
+  const match = matchResume(text, ["SQL", "Python", "Spark"])
+  assert.equal(match.present.length, 3)
+  const draft = draftResume(text, a.title, match)
+  assert.ok(draft.includes(note))
+  assert.doesNotMatch(draft.replace(note, ""), /SQL|Python|Spark|Relevant skills/)
+})
+
 test("résumé preview keeps contact details and groups headings and inline skills", async () => {
   const file = new File(
     ["Sam\r\nsam@example.org\r\nSkills: Python, SQL\r\nWork Experience\r\n- Built dashboards\r\nEducation\r\nExample College"],

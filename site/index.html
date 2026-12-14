@@ -49,6 +49,18 @@
             />
             <button type="submit" id="search-label" class="primary" form="filters">Search<span class="sr-only"> jobs</span></button>
           </div>
+          <div class="match-tools">
+            <input type="file" id="match-file" accept=".pdf,.docx,.txt" hidden />
+            <button id="match-pick" aria-describedby="match-copy">
+              <span data-icon="upload"></span><span id="match-label">Upload résumé to match jobs</span>
+            </button>
+            <button id="match-remove" aria-label="Remove résumé" hidden>Remove</button>
+            <div id="match-copy">
+              <strong id="match-name" hidden></strong>
+              <span id="match-help">PDF, DOCX or TXT · Up to 5 MB · Stays on this device</span>
+            </div>
+          </div>
+          <p id="match-status" role="status"></p>
         </div>
       </section>
       <div class="wrap board" id="jobs">
@@ -132,6 +144,21 @@
             </button>
           </div>
           <div id="active" aria-label="Active filters"></div>
+          <p id="match-recovery" tabindex="-1" hidden>
+            We couldn’t find skill names from the job listings in this résumé. Check that the text is
+            selectable and try another file, or keep browsing without scores.
+          </p>
+          <details id="match-info" hidden>
+            <summary>
+              <span id="match-count"></span>
+              <span>How it works <span data-icon="down"></span></span>
+            </summary>
+            <p>We compare skill names in the job listings with those in your résumé.
+              The percentage is twice the number of shared skills divided by the total across both lists.
+              Check location and experience requirements separately.</p>
+            <p><strong id="skill-count"></strong></p>
+            <ul id="match-skills"></ul>
+          </details>
           <p id="notice" role="status" hidden></p>
           <div id="results" aria-busy="true" tabindex="-1"></div>
           <noscript>Enable JavaScript to view and filter jobs.</noscript>
