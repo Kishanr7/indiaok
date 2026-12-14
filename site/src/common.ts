@@ -1,5 +1,8 @@
 import "@fontsource-variable/inter"
+import "@fontsource/newsreader/latin-500.css"
+import "@fontsource/newsreader/latin-400-italic.css"
 import {
+  ArrowLeft,
   ArrowUpRight,
   Bookmark,
   BriefcaseBusiness,
@@ -26,6 +29,7 @@ import {
 import mark from "./mark.svg"
 
 const paths = {
+  back: ArrowLeft,
   open: ArrowUpRight,
   save: Bookmark,
   applied: BriefcaseBusiness,
@@ -79,22 +83,35 @@ export function layout() {
   const tab = about ? "about" : new URLSearchParams(location.search).get("view") || "jobs"
   const current = (view: string) => (view === tab ? 'aria-current="page"' : "")
   $("header").innerHTML = `<div class="wrap masthead">
-    <a href="/" class="brand" aria-label="IndiaOK home"><img alt="" width="34" height="34" src="${mark}">India<span>OK</span></a>
+    <a href="/" class="brand" aria-label="IndiaOK home"><img alt="" width="34" height="34" data-source="client" data-subject="IndiaOK" src="${mark}">India<span>OK</span></a>
     <nav aria-label="Main">
       <a href="/" ${current("jobs")}>All jobs</a>
       <a href="/?view=saved" ${current("saved")}>${icon("save")}Saved</a>
       <a href="/?view=applied" ${current("applied")}>${icon("applied")}Applied</a>
       <a class="about-link" href="/about/" ${current("about")}>About</a>
-      <button id="feed-help" aria-haspopup="dialog">${icon("rss")}Job feed</button>
     </nav>
+    <button id="feed-help" aria-haspopup="dialog">${icon("rss")}Job feed</button>
     <button class="icon theme" id="theme"></button>
   </div>`
   $("#feed-help").onclick = showFeed
+  const photo = about
+    ? '<a href="https://unsplash.com/photos/rolling-green-tea-fields-on-a-misty-mountainside-LyFeYbi0Hqg">Shubham Dhage</a>'
+    : '<a href="https://unsplash.com/photos/sunrise-over-misty-mountains-and-tea-plantations-EEqPCDLCJNU">Anjith Paul</a>'
   $("footer").innerHTML = `<div class="wrap row">
-    <span>IndiaOK · Free and open source</span><div class="row"><a href="/about/">How it works</a>
+    <span>IndiaOK · Free and open source</span>
+    ${$(".landscape") ? `<span class="photo-credit">Photo by ${photo} on <a href="https://unsplash.com/license">Unsplash</a></span>` : ""}
+    <div class="row"><a href="/about/">How it works</a>
     <a href="https://github.com/Kishanr7/indiaok">GitHub ${icon("open")}</a></div></div>`
   const root = document.documentElement,
     button = $("#theme")
+  // Keyboard navigation should never wait for pointer transitions.
+  const pointer = () => root.removeAttribute("data-keyboard")
+  document.addEventListener("keydown", () => {
+    if (root.hasAttribute("data-keyboard")) return
+    root.setAttribute("data-keyboard", "")
+    document.addEventListener("pointermove", pointer, { once: true })
+  })
+  document.addEventListener("pointerdown", pointer)
   const preference = window.matchMedia("(prefers-color-scheme: dark)")
   let choice = root.dataset.theme
   const update = () => {

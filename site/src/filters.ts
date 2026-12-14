@@ -50,6 +50,7 @@ export function initFilters(render: () => void) {
     e.preventDefault()
     if (sheet.open) sheet.close()
     $("#jobs").scrollIntoView()
+    $("#results").focus({ preventScroll: true })
   }
   $("#active").onclick = (e) => {
     const button = (e.target as Element).closest("button")

@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" data-type="software">
   <head>
     <meta charset="utf-8" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>IndiaOK — Remote data jobs for people in India</title>
     <link rel="alternate" type="application/rss+xml" title="IndiaOK jobs" href="/feed.xml" />
@@ -24,32 +26,36 @@
     <a class="skip" href="#results">Skip to job listings</a>
     <header></header>
     <main>
-      <section class="intro">
-        <div class="wrap hero">
-          <div>
-            <h1>Remote data jobs open to applicants in India</h1>
-            <p class="stats" id="stats">Checking the latest listings…</p>
-            <label class="search">
-              <span data-icon="search"></span>
-              <input
-                type="search"
-                form="filters"
-                name="q"
-                aria-label="Search jobs"
-                placeholder="Search jobs, companies or skills"
-                maxlength="100"
-                autocomplete="off"
-              />
-            </label>
+      <section class="hero" data-enter aria-labelledby="headline">
+        <picture class="landscape">
+          <source media="(max-width: 700px)" srcset="/src/munnar-mobile.webp" />
+          <img src="/src/munnar-sunrise.webp" width="2160" height="980" alt=""
+            fetchpriority="high" data-source="stand-in" data-subject="Sunrise in Munnar, Kerala" />
+        </picture>
+        <div class="wrap">
+          <h1 id="headline">Remote data jobs<br /> open to applicants <em>in India</em></h1>
+          <p class="stats" id="stats">Checking the latest listings…</p>
+          <div class="search">
+            <span data-icon="search"></span>
+            <input
+              type="search"
+              form="filters"
+              name="q"
+              aria-labelledby="search-label"
+              aria-description="Filter jobs by role, company or skill"
+              placeholder="Role, company or skill"
+              maxlength="100"
+              autocomplete="off"
+            />
+            <button type="submit" id="search-label" class="primary" form="filters">Search<span class="sr-only"> jobs</span></button>
           </div>
-          <img src="/src/ghats.webp" width="2172" height="724" alt="" />
         </div>
       </section>
       <div class="wrap board" id="jobs">
         <aside aria-label="Filters" id="sidebar">
           <form id="filters" role="search">
             <div class="filter-head">
-              <h2 id="filter-title">Filters</h2>
+              <h2 id="filter-title"><span data-icon="filter"></span>Filters</h2>
               <button class="text" type="button" id="clear">Clear all</button>
               <button id="close-filters" class="icon mobile" type="button" aria-label="Close filters">
                 <span data-icon="close"></span>

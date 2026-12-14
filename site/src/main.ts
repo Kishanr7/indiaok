@@ -53,6 +53,10 @@ const sourceLabels: Record<string, string> = {
   smartrecruiters: "SmartRecruiters",
 }
 
+function appliedLabel(applied: boolean) {
+  return applied ? `${icon("confirmed")}Applied` : `${icon("check")}Mark as applied`
+}
+
 function card(j: Job, now: number) {
   const saved = !!flags[j.id]?.saved,
     applied = !!flags[j.id]?.applied
@@ -90,27 +94,22 @@ function card(j: Job, now: number) {
   const label = esc(j.title + " at " + j.company)
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
-      <div class="company"><strong>${esc(j.company)}</strong>
-        <time title="${stamp(when)}" datetime="${new Date(when).toISOString()}">${j.posted_at ? "Posted" : "First seen"} ${relative(when, now)}</time>
-      </div>
+      <h3>${esc(j.title)}</h3>
       <div class="card-tools">
-        <button class="text mark" data-action="applied" aria-pressed="${applied}" title="${applied ? "Undo applied" : "Mark as applied"}">${icon(applied ? "confirmed" : "check")}${applied ? "Applied" : "Mark as applied"}</button>
+        <button class="text mark" data-action="applied" aria-pressed="${applied}" title="${applied ? "Undo applied" : "Mark as applied"}">${appliedLabel(applied)}</button>
         <button class="icon" data-action="link" title="Copy job link" aria-label="Copy link to ${label}">${icon("link")}</button>
         <button class="icon save" data-action="saved" aria-pressed="${saved}" title="${saved ? "Remove saved job" : "Save job"}" aria-label="Save ${label}">${icon("save")}</button>
       </div>
     </div>
-    <h3>${esc(j.title)}</h3>
+    <div class="company">
+      <strong>${esc(j.company)}</strong>
+      <time title="${stamp(when)}" datetime="${new Date(when).toISOString()}">${j.posted_at ? "Posted" : "First seen"} ${relative(when, now)}</time>
+      ${[employment, years ? years + " of experience" : "", j.salary].filter(Boolean).map(part => `<span>${esc(part!)}</span>`).join("")}
+    </div>
     <div class="proof">${badge}
       <span class="quote">${evidence}</span></div>
     <p class="terms">${[credit, j.hq ? "HQ in " + esc(j.hq) : "", esc(historyLine(j.history))].filter(Boolean).join(" · ")}</p>
-    ${
-      employment || years || j.salary || hours
-        ? `<p class="terms">${[employment, years ? years + " of experience" : "", j.salary, hours]
-            .filter(Boolean)
-            .map((part) => esc(part!))
-            .join(" &nbsp;·&nbsp; ")}</p>`
-        : ""
-    }
+    ${hours ? `<p class="terms">${esc(hours)}</p>` : ""}
     ${
       expanded
         ? conditions
@@ -132,9 +131,11 @@ function card(j: Job, now: number) {
 const expandedIds = new Set<string>()
 let toastTimer: number
 function toast(message: string) {
-  $("#toast").textContent = message
+  const notice = $("#toast")
+  notice.textContent = message
+  notice.toggleAttribute("data-visible", true)
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => ($("#toast").textContent = ""), 2600)
+  toastTimer = window.setTimeout(() => notice.removeAttribute("data-visible"), 2600)
 }
 async function share(url: string) {
   try {
@@ -155,7 +156,7 @@ function display() {
   const today = recent.filter((j) => indiaDate(posted(j)) === indiaDate(now)).length
   const last = Date.parse(meta.last_run)
   $("#stats").innerHTML =
-    `<span><i></i>${recent.length} jobs</span><span>${today} new today</span><span>${meta.companies_checked} boards checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
+    `<span><i></i>${today} new today</span><span>${meta.companies_checked} boards checked</span><time title="${stamp(last)}" datetime="${esc(meta.last_run)}">Updated ${relative(last, now)}</time>`
   const filtered = filterJobs(jobs, params, flags, now)
   const kind = view === "saved" ? "saved" : view === "applied" ? "applied" : "open"
   $("#count").textContent = `${filtered.length} ${kind} ${filtered.length === 1 ? "job" : "jobs"}`
@@ -239,6 +240,24 @@ results.onclick = (e) => {
             ? "Marked as applied"
             : "Applied status removed",
     )
+    // Preserve focus and hover on the current card unless it leaves the filtered list.
+    if (view !== action || state[key]) {
+      const pressed = state[key]
+      button.setAttribute("aria-pressed", String(pressed))
+      if (action === "saved") {
+        button.title = pressed ? "Remove saved job" : "Save job"
+      } else {
+        button.title = pressed ? "Undo applied" : "Mark as applied"
+        button.innerHTML = appliedLabel(pressed)
+      }
+      return
+    }
+    const index = Array.from(results.children).indexOf(button.closest("article")!)
+    display()
+    const remaining = results.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`)
+    const next = remaining[Math.min(index, remaining.length - 1)] ?? results
+    next.focus({ preventScroll: true })
+    return
   }
   if (action === "more") {
     if (expandedIds.has(job.id)) expandedIds.delete(job.id)
