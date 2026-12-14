@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "id": 12,
+      "url": "https://jobicy.com/jobs/12-example",
+      "companyName": "Example",
+      "jobTitle": "Data Engineer",
+      "jobGeo": "APAC",
+      "jobType": [
+        "Full-time"
+      ],
+      "jobDescription": "<b>SQL</b> pipelines",
+      "pubDate": "2026-12-13T01:15:00+00:00",
+      "salaryMin": 42000,
+      "salaryCurrency": "EUR",
+      "companyCountry": "Germany"
+    }
+  ],
+  "hasMore": false
+}

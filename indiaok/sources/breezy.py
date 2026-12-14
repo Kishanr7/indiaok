@@ -13,6 +13,9 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
         raise ValueError("Invalid Breezy feed")
     jobs = []
     for row in data:
+        # The public feed also lists evergreen talent pools without a specific vacancy.
+        if row.get("type") == "pool":
+            continue
         places = row.get("locations") or [row.get("location") or {}]
         # is_remote is also true for hybrid listings. Never borrow an on-site
         # location from a different office that shares the same application.
@@ -43,7 +46,9 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
                 apply_url=row["url"],
                 posted_at=posted,
                 source=company.ats,
-                employment=(row.get("type") or {}).get("name") or "",
+                employment=row["type"]
+                if isinstance(row.get("type"), str)
+                else (row.get("type") or {}).get("name") or "",
                 salary=row.get("salary") or "",
             )
         )

@@ -17,6 +17,10 @@ Source = Literal[
     "breezy",
     "rippling",
     "manatal",
+    "himalayas",
+    "jobicy",
+    "remoteok",
+    "remotive",
 ]
 Eligibility = Literal["india_ok", "region_ok", "unclear", "excluded"]
 
@@ -26,6 +30,7 @@ class Company:
     name: str
     ats: Source
     slug: str
+    hq: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,8 @@ class Job:
     deadline: datetime | None = None
     employment: str = ""
     salary: str = ""
+    via: str = ""
+    hq: str = ""
 
     def __post_init__(self) -> None:
         if not (self.id and self.title and self.apply_url.startswith("https://")):

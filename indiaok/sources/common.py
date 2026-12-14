@@ -2,6 +2,15 @@ import re
 from html.parser import HTMLParser
 
 
+def salary(
+    low: float | str | None, high: float | str | None, currency: str = "", period: str = ""
+) -> str:
+    if not (low or high):
+        return ""
+    amounts = f"{low}–{high}" if low and high else (f"from {low}" if low else f"up to {high}")
+    return " ".join(filter(None, (currency, amounts, period)))
+
+
 class PlainText(HTMLParser):
     def __init__(self) -> None:
         super().__init__()

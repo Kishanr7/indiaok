@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from ..eligibility import INDIA, NEUTRAL, REGION
 from ..models import Company, Job, timestamp
+from ..titles import Titles
 from .common import plain
 
 URL = "https://api.rippling.com/platform/api/ats/v1/board/{}/jobs"
@@ -40,11 +41,26 @@ def fetch(company: Company, get: Callable[[str], Any]) -> list[Job]:
     if not isinstance(rows, list):
         raise ValueError("Invalid Rippling board")
     ids: dict[str, None] = {}
+    titles = Titles()
+    summaries: dict[str, Job] = {}
     for row in rows:
         label = (row["workLocation"] or {}).get("label") or ""
         if INDIA.search(label) or REGION.search(label) or NEUTRAL.fullmatch(label):
+            if row.get("name") and not titles.candidate(row["name"]):
+                if row.get("url"):
+                    summaries[row["uuid"]] = Job(
+                        row["uuid"],
+                        company.name,
+                        row["name"],
+                        label,
+                        "",
+                        row["url"],
+                        None,
+                        company.ats,
+                    )
+                continue
             ids[row["uuid"]] = None
-    jobs = []
+    jobs = list(summaries.values())
     for uid in ids:
         time.sleep(0.5)
         detail = get(f"{url}/{quote(uid, safe='')}")

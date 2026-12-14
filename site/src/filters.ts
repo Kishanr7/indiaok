@@ -1,5 +1,5 @@
 import { $, esc, icon } from "./common"
-import { filterJobs, type Flags, type Job } from "./jobs"
+import { filterJobs, international, type Flags, type Job } from "./jobs"
 
 const form = $<HTMLFormElement>("#filters")
 const sheet = $<HTMLDialogElement>("#sheet")
@@ -17,7 +17,7 @@ export function initFilters(render: () => void) {
   }
   function sync(removeJob = true) {
     if (removeJob) params.delete("job")
-    for (const key of ["q", "sort", "days", "level", "eligibility", "role"]) params.delete(key)
+    for (const key of ["q", "sort", "days", "level", "eligibility", "role", "international"]) params.delete(key)
     for (const [key, value] of new FormData(form)) {
       const text = String(value).trim()
       if (text && !(key === "days" && text === "30")) params.append(key, text)
@@ -70,6 +70,9 @@ export function initFilters(render: () => void) {
     const withoutRole = new URLSearchParams(params)
     withoutRole.delete("role")
     const pool = filterJobs(jobs, withoutRole, flags, now)
+    const allEmployers = new URLSearchParams(params)
+    allEmployers.delete("international")
+    const abroad = filterJobs(jobs, allEmployers, flags, now).filter(international).length
     const chips: string[] = []
     const add = (key: string, value: string, label: string) =>
       chips.push(
@@ -79,6 +82,7 @@ export function initFilters(render: () => void) {
     if (params.has("q")) add("q", "", params.get("q")!)
     for (const input of choices) {
       const label = input.parentElement!
+      if (input.name === "international") label.querySelector("small")!.textContent = String(abroad)
       if (input.name === "role") {
         label.querySelector("small")!.textContent = String(
           pool.filter((j) => j.roles.includes(input.value)).length,

@@ -23,7 +23,7 @@ def test_changed_feed_publishes(data: Path, name: str) -> None:
     live = {
         "jobs": [{"id": "jobs"}],
         "unclear": [{"id": "unclear"}],
-        "meta": {"last_run": NOW.isoformat()},
+        "meta": {"last_run": (NOW - timedelta(hours=2)).isoformat()},
     }
     live[name] = []
     with patch("scripts.check_deploy.fetch", side_effect=live.__getitem__):
@@ -44,3 +44,19 @@ def test_missing_or_invalid_live_site_publishes(data: Path) -> None:
         assert deploy_reason(data, NOW)
     with patch("scripts.check_deploy.fetch", side_effect=[[], [], {"last_run": "invalid"}]):
         assert deploy_reason(data, NOW)
+
+
+@pytest.mark.parametrize("age", [0, 60, 7199])
+def test_recent_live_site_holds_changes(
+    data: Path, age: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    meta = {"last_run": (NOW - timedelta(seconds=age)).isoformat()}
+    with patch("scripts.check_deploy.fetch", side_effect=[[], [], meta]):
+        assert deploy_reason(data, NOW) is None
+    assert "two hours" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("feed", [None, {}, "bad JSON", [{}], [None]])
+def test_invalid_feed_bypasses_minimum_gap(data: Path, feed: object) -> None:
+    with patch("scripts.check_deploy.fetch", side_effect=[feed, [], {"last_run": NOW.isoformat()}]):
+        assert "invalid" in (deploy_reason(data, NOW) or "")

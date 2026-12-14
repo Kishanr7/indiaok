@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import quote
 
 from ..models import Company, Job, timestamp
+from ..titles import Titles
 from .common import plain
 
 URL = "https://api.smartrecruiters.com/v1/companies/{}/postings"
@@ -29,18 +30,35 @@ def parse(company: Company, row: dict[str, Any]) -> Job:
 
 def fetch(company: Company, get: Callable[[str], dict[str, Any]]) -> list[Job]:
     url = URL.format(company.slug)
-    ids: set[str] = set()
+    ids: dict[str, dict[str, Any]] = {}
     while True:
         page = get(url + QUERY + f"&offset={len(ids)}")
         before = len(ids)
-        ids.update(str(row["id"]) for row in page["content"])
+        ids.update({str(row["id"]): row for row in page["content"]})
         if len(ids) == page["totalFound"]:
             break
         if len(ids) <= before or len(ids) > page["totalFound"]:
             raise ValueError("Incomplete SmartRecruiters feed")
         time.sleep(0.4)
     jobs = []
-    for job_id in sorted(ids):
+    titles = Titles()
+    for job_id, summary in ids.items():
+        if summary.get("name") and not titles.candidate(summary["name"]):
+            loc = summary["location"]
+            jobs.append(
+                Job(
+                    job_id,
+                    company.name,
+                    summary["name"],
+                    loc.get("fullLocation") or "",
+                    "",
+                    f"https://jobs.smartrecruiters.com/{company.slug}/{quote(job_id, safe='')}",
+                    timestamp(summary.get("releasedDate")),
+                    company.ats,
+                    workplace="remote" if loc.get("remote") and not loc.get("hybrid") else "onsite",
+                )
+            )
+            continue
         time.sleep(0.4)
         row = get(f"{url}/{quote(job_id, safe='')}")
         if row.get("active") is not False and row.get("visibility", "PUBLIC") == "PUBLIC":

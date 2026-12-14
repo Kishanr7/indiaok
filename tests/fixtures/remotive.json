@@ -1,0 +1,15 @@
+{
+  "jobs": [
+    {
+      "id": 322,
+      "url": "https://remotive.com/remote-jobs/data/example",
+      "company_name": "Example",
+      "job_type": "full_time",
+      "title": "BI Developer",
+      "candidate_required_location": "Worldwide",
+      "publication_date": "2026-12-11T20:18:13",
+      "description": "Candidates must reside in Canada.",
+      "salary": "CAD 90,000"
+    }
+  ]
+}

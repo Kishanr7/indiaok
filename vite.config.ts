@@ -1,6 +1,7 @@
 import { defineConfig } from "vite"
 import { resolve } from "node:path"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
+import { rss } from "./site/src/rss"
 import { indiaDate } from "./site/src/jobs"
 
 const securityHeaders = {
@@ -40,8 +41,12 @@ export default defineConfig({
       name: "copy-public-feed",
       generateBundle() {
         this.emitFile({ type: "asset", fileName: "_headers", source: pagesHeaders })
-        for (const fileName of ["data/jobs.json", "data/unclear.json", "data/meta.json"]) {
-          const raw = readFileSync(resolve("site", fileName), "utf8")
+        for (const fileName of ["data/jobs.json", "data/unclear.json", "data/meta.json", "data/older.json"]) {
+          const path = resolve("site", fileName)
+          const raw = fileName === "data/older.json" && !existsSync(path) ? "[]" : readFileSync(path, "utf8")
+          if (fileName === "data/jobs.json") {
+            this.emitFile({ type: "asset", fileName: "feed.xml", source: rss(JSON.parse(raw),Date.now()) })
+          }
           // An active past listing gets a new last_seen_at every run. Publish only the
           // month shown on the card, so repeat sightings don't trigger a deployment.
           const source =

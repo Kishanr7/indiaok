@@ -2,12 +2,16 @@ import json
 import os
 import re
 import time
+from collections import defaultdict
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from email.utils import parsedate_to_datetime
 from http.client import HTTPException
 from pathlib import Path
+from threading import BoundedSemaphore, Lock, local
 from typing import Any
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.etree.ElementTree import Element
 
@@ -15,7 +19,9 @@ import yaml
 from defusedxml.ElementTree import fromstring
 
 from ..models import Company, Job
+from ..titles import Titles
 from . import (
+    aggregators,
     ashby,
     breezy,
     greenhouse,
@@ -32,6 +38,7 @@ from . import (
 )
 
 ADAPTERS = {
+    **dict.fromkeys(aggregators.HOURS, aggregators),
     "greenhouse": greenhouse,
     "lever": lever,
     "lever_eu": lever,
@@ -65,7 +72,41 @@ def companies(path: Path = Path("companies.yaml")) -> list[Company]:
     return boards
 
 
+class Host:
+    def __init__(self) -> None:
+        self.slots = BoundedSemaphore(4)
+        self.lock = Lock()
+        self.ready = 0.0
+
+    def wait(self, delay: float) -> None:
+        with self.lock:
+            remaining = self.ready - time.monotonic()
+            if remaining > 0:
+                time.sleep(remaining)
+            self.ready = time.monotonic() + delay
+
+
+_hosts: dict[str, Host] = defaultdict(Host)
+_lock = Lock()
+_worker = local()
+
+
+def check_budget() -> None:
+    if time.monotonic() >= getattr(_worker, "deadline", float("inf")):
+        raise TimeoutError("Refresh budget reached")
+
+
 def _request(url: str, accept: str) -> bytes:
+    check_budget()
+    host = urlsplit(url).hostname or ""
+    with _lock:
+        gate = _hosts[host]
+    with gate.slots:
+        gate.wait(2 if host.endswith(".workable.com") else 1.1 if host == "himalayas.app" else 0.5)
+        return _download(url, accept)
+
+
+def _download(url: str, accept: str) -> bytes:
     request = Request(
         url,
         headers={
@@ -76,13 +117,19 @@ def _request(url: str, accept: str) -> bytes:
     token = os.getenv("SMARTRECRUITERS_API_KEY")
     if token and request.host == "api.smartrecruiters.com":
         request.add_unredirected_header("X-SmartToken", token)
-    for attempt in range(3):
+    if request.host == "himalayas.app" and (key := os.getenv("HIMALAYAS_API_KEY")):
+        request.add_unredirected_header("Authorization", "Bearer " + key)
+    attempts = (
+        1 if request.host in {"remotive.com", "remoteok.com", "jobicy.com", "himalayas.app"} else 3
+    )
+    for attempt in range(attempts):
+        check_budget()
         delay = 2**attempt
         try:
             with urlopen(request, timeout=20) as response:
                 return response.read()
         except HTTPError as exc:
-            if (exc.code < 500 and exc.code not in {408, 429}) or attempt == 2:
+            if (exc.code < 500 and exc.code not in {408, 429}) or attempt == attempts - 1:
                 raise
             if exc.code == 429:
                 value = exc.headers.get("Retry-After", str(10 * delay))
@@ -95,7 +142,7 @@ def _request(url: str, accept: str) -> bytes:
                     raise
                 delay = max(delay, seconds)
         except (OSError, HTTPException):
-            if attempt == 2:
+            if attempt == attempts - 1:
                 raise
         time.sleep(delay)
     raise RuntimeError("Retries exhausted")
@@ -110,6 +157,16 @@ def get_xml(url: str) -> Element:
 
 
 def fetch(board: Company) -> list[Job]:
+    if board.ats in aggregators.HOURS:
+        return aggregators.fetch(board, get_json)
+    if board.ats == "greenhouse":
+        return greenhouse.fetch(board, get_json, Titles())
+    if board.ats == "workable":
+        data = get_json(workable.URL.split("?")[0].format(board.slug))
+        titles = Titles()
+        if any(titles.candidate(r["title"]) for r in data["jobs"]):
+            data = get_json(workable.URL.format(board.slug))
+        return workable.parse(board, data)
     if board.ats == "rippling":
         return rippling.fetch(board, get_json)
     if board.ats == "manatal":
@@ -130,13 +187,30 @@ def fetch(board: Company) -> list[Job]:
     return adapter.parse(board, get_json(adapter.URL.format(board.slug)))
 
 
+def _timed_fetch(board: Company, deadline: float) -> list[Job]:
+    _worker.deadline = deadline
+    check_budget()
+    return fetch(board)
+
+
 def feeds(boards: list[Company]) -> Iterator[tuple[Company, list[Job], str | None]]:
-    for index, board in enumerate(boards):
-        if index:
-            time.sleep(2 if board.ats == "workable" else 0.5)
-        try:
-            jobs = fetch(board)
-        except Exception as exc:
-            yield board, [], f"{type(exc).__name__}: {exc}"
-        else:
-            yield board, jobs, None
+    deadline = time.monotonic() + 12 * 60
+    # Avoid a long queue for one host blocking unrelated sources.
+    groups: dict[str, list[Company]] = defaultdict(list)
+    for b in boards:
+        groups[b.ats].append(b)
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        pending = {
+            pool.submit(_timed_fetch, group[i], deadline): group[i]
+            for i in range(max(map(len, groups.values()), default=0))
+            for group in groups.values()
+            if i < len(group)
+        }
+        for future in as_completed(pending):
+            board = pending.pop(future)
+            try:
+                jobs = future.result()
+            except Exception as exc:
+                yield board, [], f"{type(exc).__name__}: {exc}"
+            else:
+                yield board, jobs, None

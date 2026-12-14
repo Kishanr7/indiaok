@@ -1,0 +1,66 @@
+{
+  "ashby": {
+    "jobs": [
+      {
+        "isListed": false,
+        "location": "India",
+        "isRemote": true
+      },
+      {
+        "location": "Singapore",
+        "workplaceType": "Remote",
+        "secondaryLocations": [
+          {
+            "location": "Pune"
+          }
+        ]
+      }
+    ]
+  },
+  "greenhouse": {
+    "jobs": [
+      {
+        "location": {
+          "name": "Chennai"
+        }
+      },
+      {
+        "location": {
+          "name": "Remote, USA"
+        }
+      }
+    ]
+  },
+  "workable": {
+    "jobs": [
+      {
+        "telecommuting": true,
+        "locations": [
+          {
+            "country": "India",
+            "hidden": false
+          }
+        ]
+      }
+    ]
+  },
+  "smartrecruiters": {
+    "content": [
+      {
+        "location": {
+          "country": "in",
+          "remote": true,
+          "hybrid": false
+        }
+      }
+    ]
+  },
+  "lever": [
+    {
+      "categories": {
+        "location": "APAC"
+      },
+      "workplaceType": "remote"
+    }
+  ]
+}
