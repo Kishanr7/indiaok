@@ -26,7 +26,7 @@ npm run build
 npm run dev
 ```
 
-Open [the local index](http://127.0.0.1:5173/). For a quick preview of the checked-in snapshot, just run `npm ci` and `npm run dev`. Vite builds the static site in `dist/`. Use `npm run preview` to serve that build.
+Open [the local index](http://127.0.0.1:5173/). For a preview without a refresh, run `npm ci` and `npm run dev`. A clean checkout uses one fictional employer job from [the fixture](site/data/fixture.json). Vite builds the static site in `dist/`. Use `npm run preview` to serve that build.
 
 ## Add a company
 
@@ -100,6 +100,8 @@ The Sunday 02:17 UTC job hands off its dated matches in a small separate cache. 
 
 Jobs in the default view must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. Lever, Personio and Rippling supply a creation timestamp. For other boards we use the publication date when present. A missing date falls back to first seen. JazzHR exports lack posting dates. If the job ID contains an older creation stamp, we conservatively hide that job. The feed build time and ID are never displayed as the posting date. Edits never reset the clock. “New today” uses Indian Standard Time.
 
+**Never commit refresh output.** Git ignores generated files under `site/data/`. Only the synthetic employer fixture belongs in Git. The test suite checks tracked data for Himalayas, Jobicy, Remote OK and Remotive jobs, including nested records. The site emits no `JobPosting` structured data.
+
 - `site/data/jobs.json` contains only eligible cards, with skills, history and short employer excerpts.
 - `site/data/unclear.json` contains the separate opt-in list. These jobs never contribute to the eligible count or “new today”.
 - `site/data/older.json` contains only open eligible jobs aged 31–60 days. This optional range stays out of the main list, today’s count and RSS. Some sources only supply a shorter window.
@@ -124,7 +126,7 @@ Use the RSS link in the header of the built site to subscribe. Choose one or mor
 
 ### GitHub Actions
 
-The [refresh workflow](.github/workflows/refresh.yml) tests and builds pull requests without refreshing data or deploying. Pushes to `main`, **Run workflow** and scheduled runs at minutes 13 and 43 of each hour UTC also restore the SQLite cache, check employer feeds, save history and upload the `indiaok-site` artifact for two days. Cache eviction resets first-seen history.
+The [refresh workflow](.github/workflows/refresh.yml) tests and builds pull requests without refreshing data or deploying. Pushes to `main`, **Run workflow** and scheduled runs at minutes 13 and 43 of each hour UTC also restore the SQLite cache, check employer feeds, save history and upload the `indiaok-site` artifact for two days. The artifact excludes `dist/data/` and `dist/feed.xml` because both can contain aggregator jobs. Pages deploys directly from the full `dist/` directory. Cache eviction resets first-seen history.
 
 Only `main` in `Kishanr7/indiaok` can publish. Every successful push build deploys to Cloudflare Pages, including design-only changes. If either `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the workflow logs the skip. The tests, cache and artifact still run.
 

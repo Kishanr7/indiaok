@@ -104,7 +104,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: indiaok-site
-          path: dist/
+          # The RSS feed can also contain Jobicy and Remote OK listings.
+          path: |
+            dist/
+            !dist/data/**
+            !dist/feed.xml
           retention-days: 2
           if-no-files-found: error
       - name: Decide whether to deploy to Cloudflare Pages
