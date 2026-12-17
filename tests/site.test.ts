@@ -228,6 +228,25 @@ test("résumé skill matching handles Unicode, punctuation and literal user inpu
   assert.deepEqual(matchResume("no_SQL éSQL SQLé {abc}", ["SQL", "{abc}"]).present, ["{abc}"])
 })
 
+test("one compound mention counts only for the longest label in ranking and editing", () => {
+  const jobs = [{ ...a, skills: ["Looker"] }, { ...b, skills: ["Looker Studio"] }]
+  for (const term of ["Looker Studio", "LookerStudio", "LOOKER  STUDIO"]) {
+    const { matches } = matchJobs(term, jobs)
+    assert.equal(matches.get(a.id)?.score, 0)
+    assert.equal(matches.get(b.id)?.score, 1)
+    assert.equal(matchJobs(term, [jobs[0]]).matches.size, 0)
+    assert.deepEqual(matchResume(term, ["Looker"]).present, [])
+    assert.deepEqual(matchResume(term, ["Looker", "Looker Studio"]).present, ["Looker Studio"])
+  }
+  const terms = ["Looker", "Looker Studio", "Fabric", "Microsoft Fabric"]
+  assert.deepEqual(matchResume("Looker, Looker Studio and Microsoft Fabric", terms).present,
+    ["Looker", "Looker Studio", "Microsoft Fabric"])
+  const text = "Sam\n- Built executive reports in Looker Studio\n- Built executive reports in Looker"
+  const match = matchResume(text, ["Looker"])
+  assert.deepEqual(match.highlights, ["- Built executive reports in Looker"])
+  assert.match(draftResume(text, "Analyst", match), /reports in Looker\n- Built executive reports in Looker Studio/)
+})
+
 test("a draft never turns a keyword mention into a claim of experience", () => {
   const note = "No experience with SQL, Python or Spark"
   const text = "Sam\nExperience\n- " + note

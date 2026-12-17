@@ -136,3 +136,10 @@ def test_ordinary_language_can_precede_real_mentions() -> None:
     ordinary = "I react to requests throughout the workday. Go-TO-market. Go to market."
     assert extract(ordinary) == []
     assert extract(ordinary + " React, Workday and Go.") == ["Go", "React", "Workday"]
+
+
+@pytest.mark.parametrize("label", ["Looker Studio", "LookerStudio", "LOOKER  STUDIO"])
+def test_compound_skill_consumes_the_entire_mention(label: str) -> None:
+    assert extract(label) == ["Looker Studio"]
+    assert extract(f"{label}, Microsoft Fabric") == ["Microsoft Fabric", "Looker Studio"]
+    assert extract(f"Looker and {label}") == ["Looker", "Looker Studio"]

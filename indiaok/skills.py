@@ -188,8 +188,8 @@ def _key(label: str) -> str:
 
 
 LABELS = {_key(skill): skill for skill in SKILLS}
-# Look around the whole label so .NET, C++ and C# also match at word edges.
-_NAMES = [re.escape(s).replace(r"\ ", r"\s*") for s in SKILLS]
+# Consume longer labels first (Looker Studio before Looker). Keep display order separate.
+_NAMES = [re.escape(s).replace(r"\ ", r"\s*") for s in sorted(SKILLS, key=len, reverse=True)]
 PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(_NAMES) + r")(?!\w)", re.I)
 _GO_TO = re.compile(r"[-‑ ]to[-‑ ]", re.I)
 
