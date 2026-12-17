@@ -143,6 +143,22 @@ def test_negated_foreign_location_allows_independent_hiring_evidence() -> None:
     assert classify(job) == ("region_ok", "Work from anywhere.")
 
 
+@pytest.mark.parametrize("location", ["Remote, India", "Remote worldwide"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Location: Sydney, Australia",
+        "Location: Paris, France",
+        "Location: Remote (Brisbane, QLD, Australia)",
+        "This is a hybrid role combining remote and on-site work.",
+        "Work from office is mandatory.",
+        "You must work from our office in Delhi.",
+    ],
+)
+def test_workplace_restrictions_override_feed_labels(location: str, line: str) -> None:
+    assert classify(replace(JOB, location=location, description=line)) == ("excluded", line)
+
+
 @pytest.mark.parametrize(
     "sentence",
     [
@@ -306,6 +322,11 @@ def test_remote_with_hybrid_conflict() -> None:
         "We don't require three days in the office.",
         "Two days a week in the office are optional.",
         "This is a hybrid role combining design and support.",
+        "This is a hybrid role combining research and optional on-site work.",
+        "Work from office is not mandatory.",
+        "Experience using Microsoft Office is required.",
+        "Working from our office in Delhi is optional.",
+        "Location: Paris, France or Delhi, India",
         "Experience with hybrid cloud deployments.",
     ],
 )

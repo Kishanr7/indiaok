@@ -36,7 +36,10 @@ FOREIGN = (
 )
 OTHER = re.compile(rf"\b{FOREIGN}\b", re.I)
 FOREIGN_LOCATION = re.compile(
-    rf"\blocations?\s*[:\-–—]\s*(?:remote[\s(,/\-–—]*)?(?:the )?{FOREIGN}\b", re.I
+    r"\blocations?\s*[:\-–—]\s*(?:remote[\s(,/\-–—]*)?"
+    # A location label can include a city and state before the country.
+    rf"(?:[\w'’.-]+(?: [\w'’.-]+){{0,3}},\s*){{0,2}}(?:the )?{FOREIGN}\b",
+    re.I,
 )
 BLOCK = re.compile(
     r"\b(?:except|exclud(?:es?|ing)|outside)\b.{0,55}?\b(?:India|APAC)\b|"
@@ -70,11 +73,14 @@ _DURATION = (
     r"(?:(?:\s+(?:a|per)\s+|\s*/\s*)(?:week|month))?"
 )
 _ATTEND = (
-    r"(?:(?:(?:be|work|working) )?in[- ](?:the )?office|"
-    r"work(?:ing)? from (?:the )?office|(?:(?:be|work) )?on[- ]?site)"
+    r"(?:(?:(?:be|work|working) )?in[- ](?:(?:the|our) )?office|"
+    r"work(?:ing)? from (?:(?:the|our) )?office|(?:(?:be|work) )?on[- ]?site)"
 )
 ATTENDANCE = re.compile(
     rf"\b(?:{_DURATION}\s+{_ATTEND}|{_ATTEND}\s+(?:for )?{_DURATION}|"
+    rf"(?:{_ATTEND}(?: (?:work|attendance|presence))?|office (?:attendance|presence)) "
+    rf"is (?:required|mandatory)|"
+    rf"hybrid (?:role|position|job)\b[^;.!?]{{0,65}}(?<!optional )\b{_ATTEND}|"
     rf"(?:mandatory|requires?|required(?: to)?|must|expected to)\s+"
     rf"(?:(?:daily|regular|days?)\s+)?{_ATTEND})\b",
     re.I,
