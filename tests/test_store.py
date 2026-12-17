@@ -201,6 +201,19 @@ def test_company_history_counts_prior_postings_once_and_skips_self(tmp_path: Pat
         )
 
 
+def test_general_applications_do_not_count_as_previous_openings(tmp_path: Path) -> None:
+    with closing(sqlite3.connect(":memory:")) as db:
+        initialize(db)
+        titles = Titles()
+        ingest(db, BOARD, [replace(JOB, title="General Application")], NOW, titles)
+        later = NOW + timedelta(hours=2)
+        ingest(db, BOARD, [replace(JOB, id="2", location="Remote")], later, titles)
+        export(db, tmp_path, later, 1, [])
+        (card,) = json.loads((tmp_path / "unclear.json").read_text())
+        assert card["history"]["india_ok"] == 0
+        assert card["history"]["latest_india_ok"] is None
+
+
 def test_failed_feed_keeps_history_but_hides_jobs(tmp_path: Path) -> None:
     path = tmp_path / "db.sqlite3"
     with (

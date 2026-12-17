@@ -1,6 +1,7 @@
 """Refresh the SQLite index and generate the public feeds."""
 
 import json
+import os
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -8,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import ci
 from .schedule import due_boards, maintain
 from .sources import companies, feeds
 from .sources.aggregators import HOURS
@@ -16,17 +18,25 @@ from .titles import Titles
 
 
 def run(
-    database: Path = Path("indiaok.sqlite3"), output: Path = Path("site/data")
+    database: Path = Path("indiaok.sqlite3"),
+    output: Path = Path("site/data"),
+    *,
+    permitted_feeds: set[str] | None = None,
 ) -> dict[str, Any]:
     boards, titles = companies(), Titles()
     now = datetime.now(UTC)
     failures = []
     with closing(sqlite3.connect(database)) as db:
         initialize(db)
+        if permitted_feeds is not None:
+            ci.enable(db)
         activity: dict[str, Counter[str]] = defaultdict(Counter)
         for board in boards:
             activity[board.ats]["checked"] = 0
-        boards = due_boards(db, boards, now, database.with_name("discovery.sqlite3"))
+        configured = {b.ats for b in boards if b.ats in HOURS}
+        boards = due_boards(
+            db, boards, now, database.with_name("discovery.sqlite3"), permitted_feeds
+        )
         for board, jobs, error in feeds(boards):
             activity[board.ats]["checked"] += 1
             if board.ats in HOURS:
@@ -41,6 +51,9 @@ def run(
                 except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
             if error:
+                if board.ats in HOURS:
+                    # Provider errors can contain excerpts, job URLs or other response data.
+                    error = "Portal refresh failed"
                 activity[board.ats]["failures"] += 1
                 with db:
                     db.execute(
@@ -49,12 +62,23 @@ def run(
                     )
                 failures.append({"company": board.name, "error": error})
             print(f"{board.name}: {error or len(jobs)}", flush=True)
+        restored = None
+        identities = None
+        if permitted_feeds is not None:
+            ci.remember(db)
+            restored, identities = ci.restore_skipped(
+                db, configured - {b.ats for b in boards}, set(titles.groups)
+            )
         maintain(db, now)
-        return export(db, output, now, len(boards), failures, activity)
+        return export(db, output, now, len(boards), failures, activity, restored, identities)
 
 
 if __name__ == "__main__":
-    stats = run()
+    if "INDIAOK_PERMITTED_FEEDS" in os.environ:
+        allowed = set(os.environ["INDIAOK_PERMITTED_FEEDS"].split(",")) - {""}
+        stats = run(Path("working.sqlite3"), permitted_feeds=allowed)
+    else:
+        stats = run()
     print(json.dumps(stats, indent=2))
     if not stats["companies_verified"]:
         raise SystemExit("No feeds available")

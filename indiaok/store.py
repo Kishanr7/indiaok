@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from . import ci
 from .eligibility import classify
 from .funnel import snapshot
 from .models import Company, Job
@@ -133,22 +134,34 @@ def write_json(path: Path, value: object) -> None:
 
 
 def hiring_history(
-    db: sqlite3.Connection, row: sqlite3.Row, stamp: str
+    db: sqlite3.Connection, row: sqlite3.Row, stamp: str, *, private_history: bool = False
 ) -> dict[str, int | str | None]:
     """Count other postings seen on earlier runs, including those that have closed."""
     # The jobs primary key deduplicates repeat sightings and reopened roles.
-    summary = db.execute(
-        """
+    columns = """
         SELECT COUNT(*) FILTER (WHERE eligibility='india_ok') AS india_ok,
                COUNT(*) FILTER (WHERE eligibility='region_ok') AS region_ok,
                COUNT(*) FILTER (WHERE eligibility='unclear') AS unclear,
                COUNT(*) FILTER (WHERE eligibility='excluded') AS excluded,
                MAX(last_seen_at) FILTER (WHERE eligibility='india_ok') AS latest_india_ok
-        FROM jobs
-        WHERE source=? AND slug=? AND id<>? AND first_seen_at<? AND (via='' OR company=?)
-        """,
-        (row["source"], row["slug"], row["id"], stamp, row["company"]),
-    ).fetchone()
+        """
+    if private_history and row["via"]:
+        summary = db.execute(
+            columns + " FROM sightings WHERE employer=? AND item<>? AND first_seen_at<?",
+            (
+                ci.digest(row["source"], row["slug"], row["company"]),
+                ci.digest(row["source"], row["slug"], row["id"]),
+                stamp,
+            ),
+        ).fetchone()
+    else:
+        summary = db.execute(
+            columns
+            + """ FROM jobs
+            WHERE source=? AND slug=? AND id<>? AND first_seen_at<? AND (via='' OR company=?)
+                  AND is_listing=1""",
+            (row["source"], row["slug"], row["id"], stamp, row["company"]),
+        ).fetchone()
     return dict(summary)
 
 
@@ -159,10 +172,12 @@ def export(
     checked: int,
     failures: list[dict[str, str]],
     attempts: dict[str, Counter[str]] | None = None,
+    restored: dict[str, ci.Card] | None = None,
+    identities: dict[tuple[str, str, str], bytes] | None = None,
 ) -> dict[str, Any]:
     db.row_factory = sqlite3.Row
     stamp = now.isoformat()
-    counts, sources, rows, old = snapshot(db, now)
+    counts, sources, rows, old = snapshot(db, now, identities)
     public = []
     unclear = []
     older = []
@@ -189,11 +204,15 @@ def export(
             )
         }
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
-        job["history"] = hiring_history(db, row, stamp)
+        job["history"] = hiring_history(db, row, stamp, private_history=restored is not None)
         description = row["description"] or ""
-        job["roles"] = titles.professions(row["title"], description)
-        job["skills"] = extract(row["title"] + "\n" + description, job["roles"])
-        job["conditions"] = conditions(description)
+        if restored and job["id"] in restored:
+            for key in ("roles", "skills", "conditions"):
+                job[key] = restored[job["id"]][key]
+        else:
+            job["roles"] = titles.professions(row["title"], description)
+            job["skills"] = extract(row["title"] + "\n" + description, job["roles"])
+            job["conditions"] = conditions(description)
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
         if (row["posted_at"] or row["first_seen_at"]) < boundary:
             older.append(job)

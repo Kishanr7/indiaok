@@ -26,6 +26,7 @@ def due_boards(
     curated: list[Company],
     now: datetime,
     inbox: Path | None = None,
+    permitted_feeds: set[str] | None = None,
 ) -> list[Company]:
     db.execute(STATE)
     today = now.date()
@@ -57,6 +58,8 @@ def due_boards(
                 (*key, active),
             )
             if b.ats in HOURS:
+                if permitted_feeds is not None and b.ats not in permitted_feeds:
+                    continue
                 if attempt and now - datetime.fromisoformat(attempt) < timedelta(
                     hours=HOURS[b.ats]
                 ):

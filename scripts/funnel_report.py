@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from indiaok.ci import restored_identities  # noqa: E402
 from indiaok.eligibility import OFFICE, OTHER  # noqa: E402
 from indiaok.funnel import LABELS, snapshot  # noqa: E402
 
@@ -26,7 +27,7 @@ def pattern(evidence: str) -> str:
     return "Other"
 
 
-def report(db: sqlite3.Connection) -> None:
+def report(db: sqlite3.Connection, *, counts_only: bool = False) -> None:
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='board_state'").fetchone():
         # Pre-migration baseline. A temporary view leaves the original DB intact.
         db.execute("""CREATE TEMP VIEW board_state AS SELECT DISTINCT source,slug,
@@ -43,7 +44,10 @@ def report(db: sqlite3.Connection) -> None:
     if not stamp:
         print("No successful refresh yet")
         return
-    counts, _, rows, _ = snapshot(db, datetime.fromisoformat(stamp))
+    restored = db.execute("SELECT 1 FROM sqlite_master WHERE name='sightings'").fetchone()
+    counts, _, rows, _ = snapshot(
+        db, datetime.fromisoformat(stamp), restored_identities(db) if restored else None
+    )
     keys = [
         "jobs_found",
         "data_jobs",
@@ -54,6 +58,8 @@ def report(db: sqlite3.Connection) -> None:
         "jobs_shown",
     ]
     print(stamp, " | ".join(f"{key}={counts[key]}" for key in keys))
+    if counts_only:
+        return
     evidence = Counter(r["evidence"] for r in rows if r["eligibility"] == "excluded")
     for group in sorted({pattern(s) for s, _ in evidence.most_common(30)}):
         print(group)
@@ -65,6 +71,8 @@ def report(db: sqlite3.Connection) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=Path("indiaok.sqlite3"))
-    path = parser.parse_args().database
+    parser.add_argument("--counts-only", action="store_true")
+    args = parser.parse_args()
+    path = args.database
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        report(db)
+        report(db, counts_only=args.counts_only)

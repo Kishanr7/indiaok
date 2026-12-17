@@ -1,7 +1,7 @@
 [project]
 name = "indiaok"
 version = "0.1.0"
-description = "Recent remote data roles open to candidates in India"
+description = "Recent remote jobs across professions open to candidates in India"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = ["PyYAML>=6.0.2,<7", "defusedxml>=0.7.1,<1"]
