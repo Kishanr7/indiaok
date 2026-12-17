@@ -1,6 +1,14 @@
+import json
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
 import pytest
 
+from indiaok.models import Company, Job
 from indiaok.skills import extract
+from indiaok.store import export, ingest, initialize
 from indiaok.titles import Titles, is_listing
 
 TITLES = Titles()
@@ -99,3 +107,32 @@ def test_cross_profession_skills_require_explicit_terms() -> None:
     assert set(extract(", ".join(skills))) == set(skills)
     assert extract("Go-to-market teams react quickly and excel at the rest of the workday.") == []
     assert extract("Securities, nodeXjs, example.net, CRMsoft, typescripts, C, HR, IT, PR") == []
+
+
+def test_export_handles_unicode_skill_variants(tmp_path: Path) -> None:
+    board = Company("Example", "greenhouse", "example")
+    job = Job(
+        "1",
+        board.name,
+        "Designer",
+        "Remote, India",
+        "Please share FİGMA work examples.",
+        "https://example.org/1",
+        None,
+        board.ats,
+    )
+    with closing(sqlite3.connect(":memory:")) as db:
+        initialize(db)
+        now = datetime(2026, 12, 17, tzinfo=UTC)
+        ingest(db, board, [job], now, TITLES)
+        stats = export(db, tmp_path, now, 1, [])
+    assert stats["jobs_shown"] == 1
+    (listing,) = json.loads((tmp_path / "jobs.json").read_text(encoding="utf-8"))
+    assert listing["skills"] == ["Figma"]
+    assert extract("Fıgma, ſQL, Kafka, PowerBI") == ["SQL", "Kafka", "Power BI", "Figma"]
+
+
+def test_ordinary_language_can_precede_real_mentions() -> None:
+    ordinary = "I react to requests throughout the workday. Go-TO-market. Go to market."
+    assert extract(ordinary) == []
+    assert extract(ordinary + " React, Workday and Go.") == ["Go", "React", "Workday"]

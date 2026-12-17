@@ -2,9 +2,21 @@ import type { Job } from "./jobs"
 
 export type Match = { present: string[]; missing: string[]; highlights: string[] }
 
+// Keep word boundaries and ordinary-language exclusions in sync with indiaok/skills.py.
+const ambiguous = new Set(["react", "rest", "excel", "workday"])
+
 function mentions(line: string, skill: string): boolean {
-  const escaped = skill.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s*")
-  return new RegExp("(^|[^a-z0-9])" + escaped + "(?![a-z0-9])", "i").test(line)
+  const escaped = skill.replace(/[{}.*+?^$()|[\]\\]/g, "\\$&")
+    .replace(/\s+/g, "\\s*").replace(/[iI]/g, "[iİı]")
+  const pattern = new RegExp("(?<![\\p{L}\\p{N}_])" + escaped + "(?![\\p{L}\\p{N}_])", "giu")
+  const key = skill.toLowerCase()
+  for (const hit of line.matchAll(pattern)) {
+    const word = hit[0]
+    if (key === "go" && (word !== "Go" || /^[-‑ ]to[-‑ ]/i.test(line.slice(hit.index + word.length)))) continue
+    if (ambiguous.has(key) && word === word.toLowerCase()) continue
+    return true
+  }
+  return false
 }
 
 function matchingSkills(resume: string, skills: string[]) {

@@ -207,6 +207,27 @@ test("no recognised résumé skills means no scores and no change to the chosen 
   assert.deepEqual(bestMatchesFirst(jobs, matches).map(job => job.id), ["b", "a", "empty"])
 })
 
+test("ranking and the editor ignore ordinary verbs and still find later skill names", () => {
+  const skills = ["React", "Workday", "Go", "Excel", "REST"]
+  const jobs = [{ ...a, skills }]
+  const ordinary = "I react to requests throughout the workday. We go fast and excel at the rest."
+  const prose = ordinary + "\nGo-TO-market. Go to market. Go‑to‑market."
+  assert.equal(matchJobs(prose, jobs).matches.size, 0)
+  assert.deepEqual(matchResume(prose, skills), { present: [], missing: skills, highlights: [] })
+  const actual = "I use React, Workday, Go, Excel and REST."
+  const mixed = prose + "\n" + actual
+  assert.equal(matchJobs(mixed, jobs).matches.get(a.id)?.score, 1)
+  assert.deepEqual(matchResume(mixed, skills), { present: skills, missing: [], highlights: [actual] })
+})
+
+test("résumé skill matching handles Unicode, punctuation and literal user input", () => {
+  const skills = ["Figma", "SQL", "Kafka", "C++", "C#", ".NET", "Power BI"]
+  const text = "FİGMA, ſQL, Kafka, C++, C#, .NET, PowerBI"
+  assert.deepEqual(matchResume(text, skills).present, skills)
+  assert.deepEqual(matchResume("Fıgma", skills).present, ["Figma"])
+  assert.deepEqual(matchResume("no_SQL éSQL SQLé {abc}", ["SQL", "{abc}"]).present, ["{abc}"])
+})
+
 test("a draft never turns a keyword mention into a claim of experience", () => {
   const note = "No experience with SQL, Python or Spark"
   const text = "Sam\nExperience\n- " + note

@@ -178,18 +178,31 @@ SKILLS = [
     "Translation",
     "Localization",
 ]
-LABELS = {skill.lower(): skill for skill in SKILLS}
+# Unicode IGNORECASE matches dotted and dotless I as well as long s and Kelvin K.
+# Fold these variants before lookup, keeping the source text intact for evidence.
+_TURKISH_I = str.maketrans("İı", "Ii")
+
+
+def _key(label: str) -> str:
+    return "".join(label.translate(_TURKISH_I).casefold().split())
+
+
+LABELS = {_key(skill): skill for skill in SKILLS}
 # Look around the whole label so .NET, C++ and C# also match at word edges.
-PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, SKILLS)) + r")(?!\w)", re.I)
+_NAMES = [re.escape(s).replace(r"\ ", r"\s*") for s in SKILLS]
+PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(_NAMES) + r")(?!\w)", re.I)
+_GO_TO = re.compile(r"[-‑ ]to[-‑ ]", re.I)
 
 
 def extract(text: str, roles: list[str] | None = None) -> list[str]:
     found = set()
     for match in PATTERN.finditer(text):
         word = match.group()
-        skill = LABELS[word.lower()]
+        skill = LABELS.get(_key(word))
+        if skill is None:
+            continue
         # Ordinary verbs and benefits language shouldn't become résumé keywords.
-        if skill == "Go" and (word != "Go" or text.startswith(("-to-", "-To-"), match.end())):
+        if skill == "Go" and (word != "Go" or _GO_TO.match(text, match.end())):
             continue
         if skill in {"React", "REST", "Excel", "Workday"} and word.islower():
             continue
