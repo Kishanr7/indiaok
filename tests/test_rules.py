@@ -39,6 +39,7 @@ def test_new_role_skills() -> None:
         ("WFH | Hyderabad", "india_ok"),
         ("Home-based, Delhi", "india_ok"),
         ("India / Singapore (Remote)", "india_ok"),
+        ("Remote (AMER, EMEA, India)", "india_ok"),
         ("Home based - Worldwide", "region_ok"),
         ("Remote – APAC", "region_ok"),
         ("Remote: Asia Pacific", "region_ok"),
@@ -52,6 +53,7 @@ def test_new_role_skills() -> None:
         ("Remote anywhere in Europe", "excluded"),
         ("EU residents only", "excluded"),
         ("Remote - EMEA", "excluded"),
+        ("Remote (AMER)", "excluded"),
         ("Remote - LATAM", "excluded"),
         ("Remote - SF Bay Area", "excluded"),
         ("Prague", "excluded"),
@@ -61,6 +63,7 @@ def test_new_role_skills() -> None:
         ("Remote worldwide except India", "excluded"),
         ("Remote APAC (Singapore only)", "excluded"),
         ("Bengaluru, India (Hybrid)", "excluded"),
+        ("Remote, India (must be in the office on Fridays)", "excluded"),
         ("On-site India", "excluded"),
         ("India", "unclear"),
         ("Remote", "unclear"),
@@ -90,6 +93,13 @@ def test_locations(location: str, expected: str) -> None:
         ("Applications are open to candidates based in India.", "india_ok"),
         ("You can work from anywhere.", "region_ok"),
         ("We hire globally.", "region_ok"),
+        ("Location: Remote (AMER, EMEA and India).", "india_ok"),
+        ("Location: Remote (AMER and EMEA)", "excluded"),
+        ("Location: Remote (Europe)", "excluded"),
+        ("Location: EMEA", "excluded"),
+        ("Compensation varies by location worldwide.", "unclear"),
+        ("Candidates receive benefits based on geographical location worldwide.", "unclear"),
+        ("This role offers pay based on location in India.", "unclear"),
         ("Candidates may be based anywhere in APAC.", "region_ok"),
         ("Our clients are based in India.", "unclear"),
         ("Join our global team of engineers.", "unclear"),
@@ -117,6 +127,20 @@ def test_veto_overrides_worldwide_and_india() -> None:
         classify(replace(JOB, location="India", workplace="hybrid", description="Fully remote."))[0]
         == "excluded"
     )
+
+
+def test_foreign_region_overrides_incidental_compensation_text() -> None:
+    restriction = "Location: Remote (AMER and EMEA)"
+    description = restriction + "\nPay varies by location worldwide."
+    job = replace(JOB, location="", workplace="remote", description=description)
+    assert classify(job) == ("excluded", restriction)
+
+
+def test_negated_foreign_location_allows_independent_hiring_evidence() -> None:
+    line = "Location: Open to anyone based outside the U.S."
+    assert classify(replace(JOB, description=line))[0] == "unclear"
+    job = replace(JOB, description=line + "\nWork from anywhere.")
+    assert classify(job) == ("region_ok", "Work from anywhere.")
 
 
 @pytest.mark.parametrize(
@@ -257,6 +281,14 @@ def test_remote_with_hybrid_conflict() -> None:
         "3 days work from office",
         "2 days per week in the office",
         "Mandatory one month work from office requirement.",
+        "This is a hybrid role across India.",
+        "India | Full-time | 🏢 Hybrid | Designer",
+        "Location: Bangalore, India (Hybrid ) Team: Marketing",
+        "Location: Bengaluru, Hybrid Experience: 5 years",
+        "This role requires working in office 3 days per week.",
+        "A role that requires regular in-office presence.",
+        "You will be expected to be in the office with peers three days a week.",
+        "Requires 2 days/week in the office.",
     ]:
         assert classify(replace(india, description=line)) == ("excluded", line)
     text = "This is a hybrid developer/support role. It is 100% remote from India."
@@ -264,6 +296,23 @@ def test_remote_with_hybrid_conflict() -> None:
         "india_ok",
         "It is 100% remote from India.",
     )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "No mandatory days in the office.",
+        "We do not require regular in-office presence.",
+        "We don't require three days in the office.",
+        "Two days a week in the office are optional.",
+        "This is a hybrid role combining design and support.",
+        "Experience with hybrid cloud deployments.",
+    ],
+)
+def test_no_office_mandate(line: str) -> None:
+    job = replace(JOB, location="India", workplace="remote", description=line)
+    assert classify(job) == ("india_ok", "India")
+    assert classify(replace(job, description=line + " US only."))[0] == "excluded"
 
 
 def test_ambiguous_titles_need_specific_description() -> None:
