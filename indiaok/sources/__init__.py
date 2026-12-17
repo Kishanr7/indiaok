@@ -6,13 +6,13 @@ from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from email.utils import parsedate_to_datetime
-from http.client import HTTPException
+from http.client import HTTPException, HTTPMessage, HTTPResponse
 from pathlib import Path
 from threading import BoundedSemaphore, Lock, local
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree.ElementTree import Element
 
 import yaml
@@ -53,6 +53,37 @@ ADAPTERS = {
     "rippling": rippling,
     "manatal": manatal,
 }
+LIVE_DATA = "https://indiaok.kishanr7.com/data"
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+
+
+class _NoRedirects(HTTPRedirectHandler):
+    def redirect_request(
+        self, req: Request, fp: HTTPResponse, code: int, msg: str, headers: HTTPMessage, newurl: str
+    ) -> None:
+        # Keep every request at the exact endpoint selected by the adapter.
+        return None
+
+
+urlopen = build_opener(_NoRedirects()).open
+
+
+def _bounded_read(response: HTTPResponse) -> bytes:
+    length = response.getheader("Content-Length")
+    declared = None
+    if isinstance(length, str):
+        if not length.isascii() or not length.isdecimal():
+            raise ValueError("Invalid Content-Length")
+        declared = int(length)
+        if declared > MAX_RESPONSE_BYTES:
+            raise ValueError("Response exceeds size limit")
+    # Bound actual bytes even for chunked responses or an inaccurate header.
+    body = response.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ValueError("Response exceeds size limit")
+    if declared is not None and declared != len(body):
+        raise ValueError("Incomplete response")
+    return body
 
 
 def companies(path: Path = Path("companies.yaml")) -> list[Company]:
@@ -106,6 +137,9 @@ def _request(url: str, accept: str) -> bytes:
 
 
 def _download(url: str, accept: str) -> bytes:
+    endpoint = urlsplit(url)
+    if endpoint.scheme != "https" or not re.fullmatch(r"[A-Za-z0-9_.-]+(?::443)?", endpoint.netloc):
+        raise ValueError("Expected an HTTPS feed endpoint")
     request = Request(
         url,
         headers={
@@ -118,14 +152,18 @@ def _download(url: str, accept: str) -> bytes:
         request.add_unredirected_header("X-SmartToken", token)
     if request.host == "himalayas.app" and (key := os.getenv("HIMALAYAS_API_KEY")):
         request.add_unredirected_header("Authorization", "Bearer " + key)
-    attempts = 1 if request.host in aggregators.HOSTS else 3
+    live = request.host == urlsplit(LIVE_DATA).hostname
+    if live:
+        request.add_header("Cache-Control", "no-cache")
+    attempts = 1 if live or request.host in aggregators.HOSTS else 3
     for attempt in range(attempts):
         check_budget()
         delay = 2**attempt
         try:
-            with urlopen(request, timeout=20) as response:
-                return response.read()
+            with urlopen(request, timeout=10 if live else 20) as response:
+                return _bounded_read(response)
         except HTTPError as exc:
+            exc.close()
             if (exc.code < 500 and exc.code not in {408, 429}) or attempt == attempts - 1:
                 raise
             if exc.code == 429:

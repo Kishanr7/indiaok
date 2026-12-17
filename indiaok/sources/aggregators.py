@@ -19,6 +19,8 @@ HOURS = {
     "remotive": 6,
 }
 JOBIBA_FEED = "https://jobiba.com/feeds/search/country-in/mode-remote/days-30/feed"
+MAX_CURSOR_PAGES = 25
+MAX_CURSOR_LENGTH = 1024
 URLS = {
     "jobicy": "https://jobicy.com/api/jobs?geo=apac,anywhere&count=100",
     "jobiba": JOBIBA_FEED + ".json",
@@ -224,6 +226,8 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
         url = base
         seen = set()
         while url not in seen:
+            if len(seen) >= MAX_CURSOR_PAGES:
+                raise ValueError(f"Incomplete {board.name} feed: page limit reached")
             seen.add(url)
             data = get(url)
             for job in parse(board, data):
@@ -231,16 +235,27 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
             if board.ats == "jobiba":
                 if data["count"] != len(data["jobs"]):
                     raise ValueError("Incomplete Jobiba page")
-                if not (url := data["next_url"]):
+                url = data["next_url"]
+                if url is None:
                     break
-                if not re.fullmatch(re.escape(JOBIBA_FEED) + r"/after-\d+-[a-f0-9]+\.json", url):
+                if (
+                    not isinstance(url, str)
+                    or len(url) > MAX_CURSOR_LENGTH
+                    or not re.fullmatch(
+                        re.escape(JOBIBA_FEED) + r"/after-[0-9]+-[a-f0-9]+\.json", url
+                    )
+                ):
                     raise ValueError("Unexpected Jobiba cursor")
                 continue
             if board.ats != "jobicy" or not data.get("hasMore"):
                 break
-            if not data.get("nextCursor"):
-                raise ValueError("Missing Jobicy cursor")
-            url = base + "&cursor=" + quote_plus(data["nextCursor"])
+            cursor = data.get("nextCursor")
+            if not isinstance(cursor, str) or not cursor.strip() or len(cursor) > MAX_CURSOR_LENGTH:
+                raise ValueError("Missing or invalid Jobicy cursor")
+            encoded = quote_plus(cursor)
+            if len(encoded) > MAX_CURSOR_LENGTH:
+                raise ValueError("Oversized Jobicy cursor")
+            url = base + "&cursor=" + encoded
         else:
             raise ValueError(f"Repeated {board.name} cursor")
     return list(jobs.values())
