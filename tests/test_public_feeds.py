@@ -95,6 +95,9 @@ def test_workable_checks_full_description_even_without_a_data_title() -> None:
         published_on="2026-12-10T00:00:00Z",
     )
     with patch("indiaok.sources.get_json", return_value={"jobs": [row]}) as get:
-        (job,) = fetch(Company("Example", "workable", "example"))
-    get.assert_called_once_with("https://www.workable.com/api/accounts/example?details=true")
+        (job,) = fetch(Company("Example", "workable", "example-team"))
+    get.assert_called_once_with(
+        "https://apply.workable.com/api/v1/widget/accounts/example-team?details=true"
+    )
+    assert job.description == "US only." and job.apply_url == row["url"]
     assert classify(job)[0] == "excluded"
