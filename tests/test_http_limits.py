@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 import pytest
 
 from indiaok.models import Company
-from indiaok.sources import LIVE_DATA, aggregators, get_json
+from indiaok.sources import LIVE_DATA, aggregators, get_json, workable
 from scripts.check_deploy import fetch
 
 
@@ -29,7 +29,9 @@ def test_only_https_endpoints(url: str) -> None:
     request.assert_not_called()
 
 
-@pytest.mark.parametrize("url", [aggregators.URLS["jobiba"], f"{LIVE_DATA}/meta.json"])
+@pytest.mark.parametrize(
+    "url", [aggregators.URLS["jobiba"], f"{LIVE_DATA}/meta.json", workable.URL.format("example")]
+)
 @pytest.mark.parametrize(
     "target", ["/moved", "http://example.org/jobs", "https://elsewhere.example/list"]
 )
@@ -43,6 +45,22 @@ def test_redirect_is_blocked_before_second_request(url: str, target: str) -> Non
             get_json(url)
         send.assert_called_once()
         redirect.read.assert_not_called()
+
+
+def test_workable_widget_keeps_throttle_and_credentials_scoped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SMARTRECRUITERS_API_KEY", "test-only")
+    monkeypatch.setenv("HIMALAYAS_API_KEY", "test-only")
+    with patch("indiaok.sources.Host.wait") as wait, patch("indiaok.sources.urlopen") as send:
+        response = send.return_value.__enter__.return_value
+        response.getheader.return_value = None
+        response.read.return_value = b'{"jobs":[]}'
+        assert get_json(workable.URL.format("example")) == {"jobs": []}
+    wait.assert_called_once_with(2)
+    send.assert_called_once()
+    headers = {name.lower() for name, _ in send.call_args.args[0].header_items()}
+    assert headers.isdisjoint({"authorization", "x-smarttoken"})
 
 
 @pytest.mark.parametrize("length", ["5", "-1", "unknown"])

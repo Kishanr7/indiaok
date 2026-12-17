@@ -4,7 +4,7 @@ from typing import Any
 from ..models import Company, Job, timestamp
 from .common import plain
 
-URL = "https://www.workable.com/api/accounts/{}?details=true"
+URL = "https://apply.workable.com/api/v1/widget/accounts/{}?details=true"
 
 
 def parse(company: Company, data: dict[str, Any]) -> list[Job]:
