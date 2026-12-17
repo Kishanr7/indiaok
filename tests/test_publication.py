@@ -30,12 +30,19 @@ def check_data(name: str, data: bytes) -> None:
     def check_record(record: dict[str, object]) -> dict[str, object]:
         for key in ("via", "source"):
             label = re.sub(r"[^a-z0-9]", "", str(record.get(key, "")).lower())
-            if label in HOURS:
+            if label in HOURS or label == "jobibacom":
                 pytest.fail(f"{name} contains {key}={label}. Never commit refresh output.", pytrace=False)
         return record
 
     # object_hook also checks jobs nested inside metadata or other containers.
     json.loads(data, object_hook=check_record)
+
+
+@pytest.mark.parametrize("field", ["via", "source"])
+@pytest.mark.parametrize("name", ["Jobiba.com", "jobiba", "Remote First Jobs", "remotefirstjobs"])
+def test_new_sources_stay_out_of_git(field: str, name: str) -> None:
+    with pytest.raises(pytest.fail.Exception, match="Never commit"):
+        check_data("file.json", json.dumps({"jobs": [{field: name}]}).encode())
 
 
 def test_site_emits_no_jobposting_schema() -> None:

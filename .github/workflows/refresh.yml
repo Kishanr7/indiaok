@@ -70,13 +70,29 @@ jobs:
           node-version: "22"
           cache: npm
       - run: make setup test
+      # Only main can reserve requests. A manual branch run cannot update
+      # main's cache and would otherwise poll against a separate clock.
+      - name: Restore portal cooldowns
+        id: cooldown
+        if: >-
+          github.event_name != 'pull_request' &&
+          github.run_attempt == 1 &&
+          github.repository == 'Kishanr7/indiaok' &&
+          !github.event.repository.fork && github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v5
+        with:
+          path: feed-clock.json
+          key: indiaok-clock-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indiaok-clock-v1-
       - name: Restore SQLite history
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@v5
         with:
           path: indiaok.sqlite3
-          key: indiaok-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: indiaok-history-v1-
+          key: indiaok-history-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            indiaok-history-v2-
+            ${{ steps.cooldown.outcome == 'success' && !steps.cooldown.outputs.cache-matched-key && 'indiaok-history-v1-' || '' }}
       - name: Restore weekly board discoveries
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@v5
@@ -84,20 +100,45 @@ jobs:
           path: discovery.sqlite3
           key: indiaok-discovery-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: indiaok-discovery-v1-
+      # Store timestamps separately, before HTTP. A cancelled refresh must not
+      # reset portal limits, even if the larger employer history cache is lost.
+      - name: Reserve eligible portal requests
+        if: steps.cooldown.outcome == 'success'
+        id: clocks
+        run: python -m indiaok.ci reserve
+      - name: Save portal cooldowns
+        if: steps.clocks.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: feed-clock.json
+          key: indiaok-clock-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Confirm reservations before contacting portals
+        if: steps.clocks.outcome == 'success'
+        id: confirmed
+        uses: actions/cache/restore@v5
+        with:
+          lookup-only: true
+          path: feed-clock.json
+          key: indiaok-clock-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Refresh feeds
         if: github.event_name != 'pull_request'
         env:
           HIMALAYAS_API_KEY: ${{ secrets.HIMALAYAS_API_KEY }}
-        run: python -m indiaok.run
-      - name: Save SQLite history
+          INDIAOK_PERMITTED_FEEDS: ${{ steps.confirmed.outputs.cache-hit == 'true' && steps.clocks.outputs.permitted || '' }}
+        run: |
+          if [ -f indiaok.sqlite3 ]; then mv indiaok.sqlite3 working.sqlite3; fi
+          python -m indiaok.run
+      - name: Report counts and prepare employer-only history
+        if: github.event_name != 'pull_request'
+        run: |
+          python scripts/funnel_report.py --database working.sqlite3 --counts-only
+          python -m indiaok.ci project
+      - name: Save employer-only SQLite history
         if: github.event_name != 'pull_request'
         uses: actions/cache/save@v5
         with:
           path: indiaok.sqlite3
-          key: indiaok-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Report the refresh funnel
-        if: github.event_name != 'pull_request'
-        run: python scripts/funnel_report.py
+          key: indiaok-history-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - run: make build
       - name: Save static snapshot
         if: github.event_name != 'pull_request'

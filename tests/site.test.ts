@@ -1,5 +1,6 @@
 import { test } from "node:test"
 import { File } from "node:buffer"
+import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 import { clearSuggestion, day, filterJobs, historyLine, indiaDate, pageSize, relative, type Job } from "../site/src/jobs"
 import { rss } from "../site/src/rss"
@@ -61,13 +62,16 @@ test("RSS credits permitted sources, escapes text and excludes stale and restric
     { ...a, company:"A&B", title:"<Data Analyst>" },
     { ...b, source:"remoteok", via:"Remote OK", apply_url:"https://remoteok.com/jobs/1" },
     { ...b, source:"jobicy", via:"Jobicy", apply_url:"https://jobicy.com/jobs/1" },
-    ...["himalayas","remotive"].map(source=>({...a, source, company: "restricted"})),
-    { ...a, source: "Himalayas", company: "restricted" },
-    { ...a, source: "jobicy", via: "Himalayas", company: "restricted" },
+    ...["himalayas", "remotive", "jobiba", "remotefirstjobs", "Himalayas", "Jobiba.com", "Remote First Jobs"]
+      .flatMap(name => [
+        { ...a, source: name, company: "restricted" },
+        { ...a, source: "jobicy", via: name, company: "restricted" },
+      ]),
     { ...a, title: "old", posted_at:age(31) },
     { ...a, title: "uncertain", eligibility:"unclear" },
   ],now)
   assert.match(feed,/&lt;Data Analyst&gt; at A&amp;B/)
+  assert.match(feed, /<description>Remote jobs open to applicants in India<\/description>/)
   assert.ok(feed.includes("via Remote OK</title><link>https://remoteok.com/jobs/1"))
   assert.ok(feed.includes("via Jobicy</title><link>https://jobicy.com/jobs/1"))
   assert.doesNotMatch(feed,/restricted|uncertain|old at/)
@@ -122,6 +126,20 @@ test("role filters support one or more roles without duplicating a mixed job", (
   assert.deepEqual(filter("role=engineering&role=analyst&level=lead"), [a])
   assert.deepEqual(filter("role=bi"), [])
   assert.deepEqual(filter("level=senior&level=lead"), [b, a])
+})
+test("the board keeps the original role links and includes jobs across professions", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8")
+  const roles = [...html.matchAll(/name="role" value="([^"]+)"/g)].map(match => match[1])
+  assert.deepEqual(roles.sort(), [
+    "analyst", "bi", "design", "education", "engineering", "finance", "healthcare",
+    "legal", "marketing", "ml", "operations", "other", "people", "product", "sales",
+    "science", "software", "support", "writing",
+  ])
+  const jobs = roles.map(role => ({ ...a, id: role, roles: [role] }))
+  for (const role of roles) {
+    const results = filterJobs(jobs, new URLSearchParams({ role }), {}, now)
+    assert.deepEqual(results.map(job => job.id), [role])
+  }
 })
 test("stale snapshots and expired postings disappear", () => {
   assert.deepEqual(
@@ -187,6 +205,46 @@ test("no recognised résumé skills means no scores and no change to the chosen 
   assert.equal(skills.size, 0)
   assert.equal(matches.size, 0)
   assert.deepEqual(bestMatchesFirst(jobs, matches).map(job => job.id), ["b", "a", "empty"])
+})
+
+test("ranking and the editor ignore ordinary verbs and still find later skill names", () => {
+  const skills = ["React", "Workday", "Go", "Excel", "REST"]
+  const jobs = [{ ...a, skills }]
+  const ordinary = "I react to requests throughout the workday. We go fast and excel at the rest."
+  const prose = ordinary + "\nGo-TO-market. Go to market. Go‑to‑market."
+  assert.equal(matchJobs(prose, jobs).matches.size, 0)
+  assert.deepEqual(matchResume(prose, skills), { present: [], missing: skills, highlights: [] })
+  const actual = "I use React, Workday, Go, Excel and REST."
+  const mixed = prose + "\n" + actual
+  assert.equal(matchJobs(mixed, jobs).matches.get(a.id)?.score, 1)
+  assert.deepEqual(matchResume(mixed, skills), { present: skills, missing: [], highlights: [actual] })
+})
+
+test("résumé skill matching handles Unicode, punctuation and literal user input", () => {
+  const skills = ["Figma", "SQL", "Kafka", "C++", "C#", ".NET", "Power BI"]
+  const text = "FİGMA, ſQL, Kafka, C++, C#, .NET, PowerBI"
+  assert.deepEqual(matchResume(text, skills).present, skills)
+  assert.deepEqual(matchResume("Fıgma", skills).present, ["Figma"])
+  assert.deepEqual(matchResume("no_SQL éSQL SQLé {abc}", ["SQL", "{abc}"]).present, ["{abc}"])
+})
+
+test("one compound mention counts only for the longest label in ranking and editing", () => {
+  const jobs = [{ ...a, skills: ["Looker"] }, { ...b, skills: ["Looker Studio"] }]
+  for (const term of ["Looker Studio", "LookerStudio", "LOOKER  STUDIO"]) {
+    const { matches } = matchJobs(term, jobs)
+    assert.equal(matches.get(a.id)?.score, 0)
+    assert.equal(matches.get(b.id)?.score, 1)
+    assert.equal(matchJobs(term, [jobs[0]]).matches.size, 0)
+    assert.deepEqual(matchResume(term, ["Looker"]).present, [])
+    assert.deepEqual(matchResume(term, ["Looker", "Looker Studio"]).present, ["Looker Studio"])
+  }
+  const terms = ["Looker", "Looker Studio", "Fabric", "Microsoft Fabric"]
+  assert.deepEqual(matchResume("Looker, Looker Studio and Microsoft Fabric", terms).present,
+    ["Looker", "Looker Studio", "Microsoft Fabric"])
+  const text = "Sam\n- Built executive reports in Looker Studio\n- Built executive reports in Looker"
+  const match = matchResume(text, ["Looker"])
+  assert.deepEqual(match.highlights, ["- Built executive reports in Looker"])
+  assert.match(draftResume(text, "Analyst", match), /reports in Looker\n- Built executive reports in Looker Studio/)
 })
 
 test("a draft never turns a keyword mention into a claim of experience", () => {

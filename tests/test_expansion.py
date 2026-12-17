@@ -13,7 +13,7 @@ from indiaok.discovery import DISCOVERED, SAVE, candidates, directory, hit, loca
 from indiaok.eligibility import classify
 from indiaok.models import Company, Job, Source
 from indiaok.schedule import bucket, due_boards, maintain
-from indiaok.sources import aggregators, get_json, greenhouse
+from indiaok.sources import aggregators, fetch, get_json
 from indiaok.store import export, ingest, initialize
 from indiaok.titles import Titles
 from scripts.funnel_report import report
@@ -249,19 +249,15 @@ def test_directory_ignores_untrusted_urls_and_non_employers() -> None:
             assert "content=true" not in get.call_args.args[0]
 
 
-def test_greenhouse_fetches_only_candidate_details() -> None:
+def test_greenhouse_fetches_all_descriptions_in_one_request() -> None:
     row = json.loads(Path("tests/fixtures/greenhouse.json").read_text())["jobs"][0]
-    row["first_published"] = None
-    listing = dict(row, content=None, title="Reporting Analyst")
-    get = MagicMock(
-        side_effect=[
-            {"jobs": [dict(listing, title="Chef", id=2), listing]},
-            dict(row, title=listing["title"]),
-        ]
-    )
-    chef, analyst = greenhouse.fetch(BOARD, get, Titles())
-    assert not chef.description and "SQL" in analyst.description
-    assert get.call_count == 2 and get.call_args.args[0].endswith("/jobs/123")
+    editor = dict(row, title="Editor", id=2, content="<p>Edit articles.</p>", first_published=None)
+    get = MagicMock(return_value={"jobs": [editor, row]})
+    with patch("indiaok.sources.get_json", get):
+        editor_job, engineer = fetch(BOARD)
+    assert editor_job.description == "Edit articles." and editor_job.posted_at is None
+    assert "SQL" in engineer.description
+    get.assert_called_once_with("https://boards-api.greenhouse.io/v1/boards/example/jobs?content=true")
 
 
 def test_dedupe_retention_age_history_and_report(

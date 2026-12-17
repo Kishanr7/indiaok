@@ -8,7 +8,7 @@ web
 
 ## Users
 
-People living in India looking for remote work in data engineering, analytics, data science, BI or ML. They need to decide whether they can apply from India before spending time on an application.
+People living in India looking for remote work across all professions. They need to decide whether they can apply from India before spending time on an application.
 
 ## Product Purpose
 

@@ -149,7 +149,7 @@ function showFeed() {
     <button class="primary" id="copy-feed">${icon("copy")}Copy link</button>
   </div>
   <div role="status"></div>
-  <p class="privacy">The feed includes up to 50 recent openings. Listings from Himalayas and Remotive are excluded under their sharing rules.</p>`
+  <p class="privacy">The feed includes up to 50 recent openings. Listings from Himalayas, Jobiba.com, Remote First Jobs and Remotive appear only on the site.</p>`
   document.body.append(dialog)
   const input = $<HTMLInputElement>("#feed-link")
   const message = $("#feed [role=status]")

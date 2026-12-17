@@ -190,5 +190,7 @@
 # Public partner feeds. The employer is supplied by each posting.
 - {name: Himalayas, ats: himalayas, slug: all}
 - {name: Jobicy, ats: jobicy, slug: all}
+- {name: Jobiba.com, ats: jobiba, slug: all}
+- {name: Remote First Jobs, ats: remotefirstjobs, slug: all}
 - {name: Remote OK, ats: remoteok, slug: all}
 - {name: Remotive, ats: remotive, slug: all}

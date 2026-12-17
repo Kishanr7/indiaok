@@ -2,18 +2,17 @@
 
 import json
 import os
+import sys
 from datetime import UTC, datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
-from urllib.request import Request, urlopen
 
-LIVE = "https://indiaok.kishanr7.com/data"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from indiaok.sources import LIVE_DATA, get_json  # noqa: E402
 
 
 def fetch(name: str) -> object:
-    request = Request(f"{LIVE}/{name}.json", headers={"Cache-Control": "no-cache"})
-    with urlopen(request, timeout=10) as response:
-        return json.load(response)
+    return get_json(f"{LIVE_DATA}/{name}.json")
 
 
 def deploy_reason(data: Path, now: datetime) -> str | None:

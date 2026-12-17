@@ -2,20 +2,43 @@ import type { Job } from "./jobs"
 
 export type Match = { present: string[]; missing: string[]; highlights: string[] }
 
-function mentions(line: string, skill: string): boolean {
-  const escaped = skill.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s*")
-  return new RegExp("(^|[^a-z0-9])" + escaped + "(?![a-z0-9])", "i").test(line)
+// Keep word boundaries and ordinary-language exclusions in sync with indiaok/skills.py.
+const ambiguous = new Set(["react", "rest", "excel", "workday"])
+
+function skillKey(label: string) {
+  return label.replace(/\s+/g, "").replace(/[İı]/g, "i").replaceAll("ſ", "s").toLowerCase()
 }
 
-function matchingSkills(resume: string, skills: string[]) {
-  return new Set(skills.filter((skill) => mentions(resume, skill)))
+function skillScanner(skills: string[]) {
+  const names = new Map(skills.map(skill => [skillKey(skill), skill]))
+  // Even a job asking only for Looker shouldn't match a mention of Looker Studio.
+  const labels = new Set([...skills, "Looker Studio", "Microsoft Fabric"])
+  const alternatives = [...labels].sort((a, b) => b.length - a.length)
+    .map(skill => skill.replace(/[{}.*+?^$()|[\]\\]/g, "\\$&")
+      .replace(/\s+/g, "\\s*").replace(/[iI]/g, "[iİı]"))
+    .join("|")
+  const pattern = new RegExp("(?<![\\p{L}\\p{N}_])(?:" + alternatives + ")(?![\\p{L}\\p{N}_])", "giu")
+  return (line: string) => {
+    const found = new Set<string>()
+    for (const hit of line.matchAll(pattern)) {
+      const word = hit[0]
+      const key = skillKey(word)
+      const skill = names.get(key)
+      if (!skill) continue
+      if (key === "go" && (word !== "Go" || /^[-‑ ]to[-‑ ]/i.test(line.slice(hit.index + word.length)))) continue
+      if (ambiguous.has(key) && word === word.toLowerCase()) continue
+      found.add(skill)
+    }
+    return found
+  }
 }
 
 export type SkillMatch = { shared: string[]; other: string[]; score: number }
 
 export function matchJobs(resume: string, jobs: Job[]) {
-  // Use one vocabulary across all filters and pages. Scan the file once per distinct tag.
-  const skills = matchingSkills(resume, [...new Set(jobs.flatMap(job => job.skills))])
+  // Use one vocabulary across all filters and pages. Scan the résumé once.
+  const scan = skillScanner([...new Set(jobs.flatMap(job => job.skills))])
+  const skills = scan(resume)
   const matches = new Map<string, SkillMatch>()
   // Without résumé evidence there is no comparison, even for a fully tagged job.
   if (!skills.size) return { skills, matches }
@@ -43,7 +66,9 @@ export function bestMatchesFirst(filtered: Job[], matches: Map<string, SkillMatc
 
 // Reuse verbatim evidence. Do not invent a qualification, duration or outcome.
 export function matchResume(resume: string, skills: string[]): Match {
-  const present = [...matchingSkills(resume, skills)]
+  const scan = skillScanner(skills)
+  const found = scan(resume)
+  const present = skills.filter(skill => found.has(skill))
   const missing = skills.filter((skill) => !present.includes(skill))
   const lines = [
     ...new Set(
@@ -56,7 +81,7 @@ export function matchResume(resume: string, skills: string[]): Match {
   const hits = lines
     .map((line) => ({
       line,
-      score: present.filter((skill) => mentions(line, skill)).length,
+      score: scan(line).size,
     }))
     .filter(({ line, score }) => score && line.length >= 32 && !line.includes("@"))
   hits.sort((a, b) => b.score - a.score)
@@ -72,7 +97,8 @@ export function draftResume(text: string, title: string, match: Match): string {
   const sections = [header.join("\n"), "Target role — " + title]
   // A mention can be negated. Use keywords for ordering only, never to write a claim.
   // Reorder only contiguous bullets under the same heading. Keep employer history intact.
-  const weight = (s: string) => match.present.filter((skill) => mentions(s, skill)).length
+  const scan = skillScanner(match.present)
+  const weight = (s: string) => scan(s).size
   const bullet = (s: string) => /^\s*[•*-]\s+/.test(s)
   for (let i = 0; i < rest.length;) {
     if (!bullet(rest[i])) {

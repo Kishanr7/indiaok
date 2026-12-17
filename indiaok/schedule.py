@@ -10,6 +10,7 @@ from .discovery import SAVE, candidates
 from .models import Company
 from .sources.aggregators import HOURS
 
+# Keep the existing column name. A data_hit now records a recent eligible job in any field.
 STATE = """CREATE TABLE IF NOT EXISTS board_state (
     source TEXT, slug TEXT, attempted TEXT, success TEXT, data_hit TEXT, active INTEGER DEFAULT 1,
     PRIMARY KEY(source,slug))"""
@@ -25,6 +26,7 @@ def due_boards(
     curated: list[Company],
     now: datetime,
     inbox: Path | None = None,
+    permitted_feeds: set[str] | None = None,
 ) -> list[Company]:
     db.execute(STATE)
     today = now.date()
@@ -56,6 +58,8 @@ def due_boards(
                 (*key, active),
             )
             if b.ats in HOURS:
+                if permitted_feeds is not None and b.ats not in permitted_feeds:
+                    continue
                 if attempt and now - datetime.fromisoformat(attempt) < timedelta(
                     hours=HOURS[b.ats]
                 ):
@@ -78,7 +82,8 @@ def maintain(db: sqlite3.Connection, now: datetime) -> None:
     with db:
         db.execute(
             """UPDATE jobs SET description=NULL WHERE description IS NOT NULL AND
-            ((NOT is_data AND first_seen_at<?) OR (NOT is_open AND last_seen_at<?))""",
+            ((first_seen_at<? AND (NOT is_listing OR eligibility NOT IN ('india_ok','region_ok')))
+             OR (NOT is_open AND last_seen_at<?))""",
             (cutoff, cutoff),
         )
         db.execute("CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, vacuumed TEXT)")

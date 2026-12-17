@@ -1,4 +1,4 @@
-# A title can belong to more than one role. Matching ignores case and punctuation.
+# A title can belong to more than one data role. Matching ignores case and punctuation.
 include:
   engineering:
     - data engineer
@@ -82,6 +82,7 @@ contextual:
     titles: [software engineer data, databricks engineer, snowflake engineer, data vault engineer]
     requires:
       - [data infrastructure, data engineering, data pipelines, data platform, ETL, data warehouse]
+# Exclude only from the data rules above. These can still be real vacancies.
 exclude:
   - sales data
   - data entry
@@ -91,3 +92,78 @@ exclude:
   - sales representative
   - SME task creator
   - product manager
+
+# First match wins for non-data titles. Put specific roles ahead of related fields,
+# e.g. technical recruiters before software and product designers before product.
+# Unrecognised vacancies stay visible under "other".
+professions:
+  people: [
+    recruiter, recruitment, recruiting, talent acquisition, talent partner, sourcer,
+    human resources, HR, HRBP, people operations, people ops, people partner,
+    people and culture, head of people, employee relations, compensation and benefits
+  ]
+  education: [
+    teacher, tutor, instructor, professor, lecturer, educator, academic advisor,
+    curriculum, instructional design, instructional designer, learning and development, trainer
+  ]
+  support: [
+    customer support, customer success, customer service, customer care, customer experience,
+    client success, client services, technical support, product support, support engineer,
+    support agent, support specialist, support analyst, support consultant, support manager,
+    support associate, support lead, help desk, helpdesk, service desk
+  ]
+  design: [
+    designer, graphic design, product design, UX research, UX researcher, UX design,
+    UI design, user experience, user research, user researcher, visual design, design lead,
+    design manager, art director, animator, illustrator, video producer, video editor,
+    creative producer, motion graphics
+  ]
+  writing: [
+    writer, copywriter, copy editor, copyeditor, editor, journalist, proofreader,
+    translator, translation, interpreter, linguist, localization, localisation,
+    content creator, content specialist, content strategist, content manager, content lead,
+    language project contributor, language specialist, transcriber, transcription, subtitling
+  ]
+  product: [
+    product manager, product management, product owner, product lead, product analyst,
+    product specialist, head of product, director of product, VP product, chief product officer
+  ]
+  sales: [
+    sales, account executive, account manager, account director, business development,
+    partnerships, SDR, BDR, presales, pre sales, solutions consultant
+  ]
+  software: [
+    software, developer, programmer, backend, back end, frontend, front end, full stack,
+    fullstack, DevOps, SRE, site reliability, platform engineer, cloud engineer, cloud architect,
+    infrastructure engineer, systems engineer, systems administrator, sysadmin, network engineer,
+    database administrator, solutions architect, solution architect, technical architect,
+    technical consultant, engineering manager, director of engineering, head of engineering,
+    enterprise architect, implementation engineer, technical lead, systems analyst,
+    ServiceNow, Salesforce administrator, SAP consultant, mobile engineer, Android engineer, iOS engineer,
+    QA engineer, QA analyst, QA tester, test engineer, test automation, automation tester, SDET,
+    IT engineer, IT specialist, IT support, IT manager, IT administrator, information technology,
+    cybersecurity, cyber security, information security, infosec, security engineer, security analyst,
+    penetration tester, AI engineer, ML engineer, machine learning engineer, LLM engineer, MLOps
+  ]
+  marketing: [
+    marketing, marketer, social media, SEO, brand manager, communications manager,
+    growth manager, growth lead, public relations, community manager, demand generation
+  ]
+  legal: [
+    lawyer, attorney, legal, counsel, paralegal, compliance officer, compliance analyst,
+    compliance manager, contracts manager, data protection officer
+  ]
+  finance: [
+    finance, financial, accountant, accounting, bookkeeper, controller, treasury, payroll,
+    tax analyst, tax manager, auditor, accounts payable, accounts receivable, investment analyst,
+    credit analyst, FP&A
+  ]
+  healthcare: [
+    nurse, nursing, doctor, physician, clinical, medical, pharmacist, therapist, psychologist,
+    psychiatrist, healthcare, health care, dentist, dietitian, nutritionist, radiologist
+  ]
+  operations: [
+    operations, ops manager, project manager, program manager, programme manager, scrum master,
+    project coordinator, business analyst, executive assistant, virtual assistant, administrative,
+    office manager, data entry, logistics, procurement, supply chain, facilities manager
+  ]

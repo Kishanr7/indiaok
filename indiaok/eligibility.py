@@ -24,7 +24,7 @@ FOREIGN = (
     r"(?:U\.?S\.?(?:A\.?)?|United States(?: of America)?|Canada|Canadian|U\.?K\.?|"
     r"United Kingdom|Britain|Australia|New Zealand|Singapore|Japan|Philippines|Pakistan|"
     r"Indonesia|Malaysia|Thailand|China|Korea|Vietnam|Bangladesh|Taiwan|Hong Kong|"
-    r"Europe(?:an)?|EU|EMEA|LATAM|South America|North America|Latin America|Americas?|"
+    r"Europe(?:an)?|EU|EMEA|LATAM|South America|North America|Latin America|Americas?|AMER|"
     r"Germany|France|Ireland|Spain|Portugal|Poland|Netherlands|Italy|Sweden|Switzerland|"
     r"Romania|Ukraine|Brazil|Mexico|Argentina|Colombia|Chile|Africa|Nigeria|Kenya|"
     r"South Africa|Israel|UAE|Dubai|London|New York|California|Texas|San Francisco|"
@@ -35,6 +35,12 @@ FOREIGN = (
     r"Peru|Uruguay|Costa Rica|Egypt|Morocco|Ghana|Saudi Arabia|Qatar|Sri Lanka|Nepal)"
 )
 OTHER = re.compile(rf"\b{FOREIGN}\b", re.I)
+FOREIGN_LOCATION = re.compile(
+    r"\blocations?\s*[:\-–—]\s*(?:remote[\s(,/\-–—]*)?"
+    # A location label can include a city and state before the country.
+    rf"(?:[\w'’.-]+(?: [\w'’.-]+){{0,3}},\s*){{0,2}}(?:the )?{FOREIGN}\b",
+    re.I,
+)
 BLOCK = re.compile(
     r"\b(?:except|exclud(?:es?|ing)|outside)\b.{0,55}?\b(?:India|APAC)\b|"
     r"\b(?:cannot|can['’]t|not|unable to|don['’]t|won['’]t|no longer)\s+"
@@ -49,12 +55,34 @@ BLOCK = re.compile(
     rf"\b(?:hiring|open to|restricted to|limited to|reside in|role is based in|can be filled in|"
     rf"remote (?:in|from|within))\s+(?:(?:candidates?|applicants?|residents?) (?:in|from|of) )?(?:the )?{FOREIGN}\b|"
     rf"\bremote\s*[-,:–—(]\s*{FOREIGN}\b|"
-    r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|must (?:work|be) (?:on[- ]?site|in (?:the )?office)|"
+    r"\b(?:not (?:a |fully )?remote(?![- ]only)|no remote (?:option|work)|"
     r"(?:this )?(?:position|role|job) is (?:a )?(?:hybrid|on[- ]?site)|"
+    r"this is (?:a|an) (?:hybrid|on[- ]?site|office[- ]based) (?:role|position|job)\b"
+    r"(?!(?:\s+|,\s*)(?:combining|that combines|covering|between)\b)|"
     r"hybrid work(?:ing)? (?:model|schedule|arrangement)|LI[- ](?:HYBRID|ONSITE)|"
     r"(?:work (?:mode|model|location)|location|workplace|work arrangement)\s*[:\-–—]\s*"
     r"(?:hybrid|on[- ]?site|work from (?:the )?office|WFO)|"
-    r"must work from (?:the )?office)\b|\((?:work from office|WFO|hybrid)\)",
+    r"locations?\s*[:\-–—]\s*[^|:;.!?]{1,70}[,\-–—]\s*(?:hybrid|on[- ]?site))\b|"
+    r"\(\s*(?:work from office|WFO|hybrid|on[- ]?site)\s*\)|"
+    r"[|•]\s*[^\w\s|]{0,3}\s*(?:hybrid|on[- ]?site)\s*(?:[|•]|$)",
+    re.I,
+)
+# Check both "2 days/week in the office" and "working in office 2 days a week".
+_DURATION = (
+    r"(?:[1-7]|one|two|three|four|five|six|seven)\s+(?:days?|months?|weeks?)"
+    r"(?:(?:\s+(?:a|per)\s+|\s*/\s*)(?:week|month))?"
+)
+_ATTEND = (
+    r"(?:(?:(?:be|work|working) )?in[- ](?:(?:the|our) )?office|"
+    r"work(?:ing)? from (?:(?:the|our) )?office|(?:(?:be|work) )?on[- ]?site)"
+)
+ATTENDANCE = re.compile(
+    rf"\b(?:{_DURATION}\s+{_ATTEND}|{_ATTEND}\s+(?:for )?{_DURATION}|"
+    rf"(?:{_ATTEND}(?: (?:work|attendance|presence))?|office (?:attendance|presence)) "
+    rf"is (?:required|mandatory)|"
+    rf"hybrid (?:role|position|job)\b[^;.!?]{{0,65}}(?<!optional )\b{_ATTEND}|"
+    rf"(?:mandatory|requires?|required(?: to)?|must|expected to)\s+"
+    rf"(?:(?:daily|regular|days?)\s+)?{_ATTEND})\b",
     re.I,
 )
 UNSPECIFIED = re.compile(
@@ -65,13 +93,16 @@ UNSPECIFIED = re.compile(
 )
 HIRING = re.compile(
     r"\b(?:candidate[s]?|applicants?|applications?|hiring|we hire|can (?:live|work)|"
-    r"must (?:live|reside|be based)|based (?:in|anywhere)|open to|work from|location|"
+    r"must (?:live|reside|be based)|based (?:in|anywhere)|open to|work from|"
+    r"locations?(?=\s*(?:[:\-–—]|is\b|are\b))|"
     r"remote (?:from|in|within|across|worldwide|anywhere)|fully remote|this (?:role|position|job))\b",
     re.I,
 )
 GENERIC = re.compile(
     r"\b(?:customers?|clients?|offices?|users?|serving|headquartered|team members?|colleagues|"
-    r"global (?:team|business|company|leader|scale)|teams? (?:based )?in|market(?:s)?)\b",
+    r"global (?:team|business|company|leader|scale)|teams? (?:based )?in|market(?:s)?|"
+    r"geographic(?:al)? location|(?:pay|salary|salaries|compensation|benefits?) "
+    r"(?:varies|vary|depends?|based on|determined by))\b",
     re.I,
 )
 NEUTRAL = re.compile(
@@ -100,8 +131,9 @@ HARD_LIMIT = re.compile(
 )
 HOURS = re.compile(r"\b(?:hours?|overlap|business hours|time zones?)\b", re.I)
 MIXED_LIST = re.compile(
-    rf"\b(?:work in|based in|reside in|hiring in|remote in|remote from) (?:the )?{FOREIGN}"
-    rf"(?:\s*,\s*(?:the )?{FOREIGN})*\s*,?\s*(?:or|and|/)\s*India\b",
+    rf"\b(?:(?:work in|based in|reside in|hiring in|remote in|remote from) |"
+    rf"remote\s*[-,:–—(]\s*)(?:the )?{FOREIGN}"
+    rf"(?:\s*(?:,|or|and|/)\s*(?:the )?{FOREIGN})*\s*,?\s*(?:or|and|/|,)\s*India\b",
     re.I,
 )
 
@@ -146,6 +178,27 @@ def _quote(line: str, match: re.Match[str] | None = None) -> str:
     return line[start : start + 200].strip()
 
 
+def _office_requirement(line: str) -> re.Match[str] | None:
+    lower = line.lower()
+    if "office" not in lower and "site" not in lower:
+        return None
+    for match in ATTENDANCE.finditer(line):
+        if re.search(
+            r"\b(?:no|not|never|optional|don['’]t|doesn['’]t)\s+(?:(?:require|mandatory)\s+)?$",
+            line[: match.start()],
+            re.I,
+        ):
+            continue
+        if re.match(
+            r"\s+(?:(?:is|are) )?(?:optional|not (?:required|mandatory))\b",
+            line[match.end() :],
+            re.I,
+        ):
+            continue
+        return match
+    return None
+
+
 def classify(job: Job) -> tuple[Eligibility, str]:
     if job.workplace == "timezone restricted":
         return "excluded", "timezone restricted"
@@ -153,8 +206,11 @@ def classify(job: Job) -> tuple[Eligibility, str]:
     if job.workplace in {"hybrid", "onsite", "on-site", "on_site"}:
         return "excluded", _quote(job.workplace)
     for line in [*locations, job.title]:
-        if match := OFFICE.search(line) or BLOCK.search(line):
+        if match := OFFICE.search(line) or _office_requirement(line):
             return "excluded", _quote(line, match)
+        for match in BLOCK.finditer(line):
+            if not (INDIA.search(line) and incidental(line, match)):
+                return "excluded", _quote(line, match)
         if UNSPECIFIED.search(line) and not INDIA.search(line):
             return "unclear", _quote(line)
 
@@ -194,8 +250,10 @@ def classify(job: Job) -> tuple[Eligibility, str]:
         line = raw.strip()
         if not line:
             continue
+        if match := _office_requirement(line):
+            return "excluded", _quote(line, match)
         for match in BLOCK.finditer(line):
-            if explicit and incidental(line, match):
+            if (explicit or INDIA.search(line)) and incidental(line, match):
                 continue
             return "excluded", _quote(line, match)
         if REMOTE_TERMS.fullmatch(line) and not city:
@@ -219,8 +277,8 @@ def classify(job: Job) -> tuple[Eligibility, str]:
         if not HIRING.search(line) or GENERIC.search(line):
             continue
         if OTHER.search(line) and not INDIA.search(line):
-            if re.search(
-                r"\b(?:located in|based in|residents of|locations?:|reside in)\b", line, re.I
+            if FOREIGN_LOCATION.search(line) or re.search(
+                r"\b(?:located in|based in|residents of|reside in)\b", line, re.I
             ):
                 return "excluded", _quote(line)
             continue

@@ -91,13 +91,122 @@ SKILLS = [
     "Looker Studio",
     "Web scraping",
     "Jira",
+    "JavaScript",
+    "TypeScript",
+    "HTML",
+    "CSS",
+    "React",
+    "Angular",
+    "Vue.js",
+    "Node.js",
+    "Next.js",
+    "C++",
+    "C#",
+    ".NET",
+    "ASP.NET",
+    "Rust",
+    "Kotlin",
+    "PHP",
+    "Django",
+    "Spring Boot",
+    "GraphQL",
+    "Test automation",
+    "Cybersecurity",
+    "Penetration testing",
+    "Product management",
+    "Product strategy",
+    "User research",
+    "Usability testing",
+    "Scrum",
+    "Figma",
+    "Photoshop",
+    "Adobe Illustrator",
+    "Canva",
+    "Wireframing",
+    "Prototyping",
+    "Graphic design",
+    "UX design",
+    "SEO",
+    "Google Ads",
+    "Meta Ads",
+    "Email marketing",
+    "Content marketing",
+    "Social media marketing",
+    "Lead generation",
+    "Cold calling",
+    "Account management",
+    "Salesforce",
+    "HubSpot",
+    "CRM",
+    "Customer support",
+    "Customer service",
+    "Customer success",
+    "Zendesk",
+    "Intercom",
+    "Project management",
+    "Vendor management",
+    "Supply chain management",
+    "Procurement",
+    "Logistics",
+    "Talent acquisition",
+    "Recruitment",
+    "Employee relations",
+    "Payroll",
+    "Workday",
+    "Accounting",
+    "Bookkeeping",
+    "QuickBooks",
+    "Financial analysis",
+    "Financial modeling",
+    "Budgeting",
+    "Legal research",
+    "Contract drafting",
+    "Contract review",
+    "GDPR",
+    "Instructional design",
+    "Curriculum development",
+    "Lesson planning",
+    "Tutoring",
+    "Patient care",
+    "Medical coding",
+    "Clinical research",
+    "Clinical trials",
+    "Copywriting",
+    "Technical writing",
+    "Content writing",
+    "Proofreading",
+    "Translation",
+    "Localization",
 ]
-LABELS = {skill.lower(): skill for skill in SKILLS}
-PATTERN = re.compile(r"\b(?:" + "|".join(map(re.escape, SKILLS)) + r")\b", re.I)
+# Unicode IGNORECASE matches dotted and dotless I as well as long s and Kelvin K.
+# Fold these variants before lookup, keeping the source text intact for evidence.
+_TURKISH_I = str.maketrans("İı", "Ii")
+
+
+def _key(label: str) -> str:
+    return "".join(label.translate(_TURKISH_I).casefold().split())
+
+
+LABELS = {_key(skill): skill for skill in SKILLS}
+# Consume longer labels first (Looker Studio before Looker). Keep display order separate.
+_NAMES = [re.escape(s).replace(r"\ ", r"\s*") for s in sorted(SKILLS, key=len, reverse=True)]
+PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(_NAMES) + r")(?!\w)", re.I)
+_GO_TO = re.compile(r"[-‑ ]to[-‑ ]", re.I)
 
 
 def extract(text: str, roles: list[str] | None = None) -> list[str]:
-    found = {LABELS[m.lower()] for m in PATTERN.findall(text) if m.lower() != "go" or m == "Go"}
+    found = set()
+    for match in PATTERN.finditer(text):
+        word = match.group()
+        skill = LABELS.get(_key(word))
+        if skill is None:
+            continue
+        # Ordinary verbs and benefits language shouldn't become résumé keywords.
+        if skill == "Go" and (word != "Go" or _GO_TO.match(text, match.end())):
+            continue
+        if skill in {"React", "REST", "Excel", "Workday"} and word.islower():
+            continue
+        found.add(skill)
     priority = []
     if roles and ("bi" in roles or "analyst" in roles):
         priority = ["SQL", "Power BI", "Tableau", "Excel", "Looker", "DAX"]

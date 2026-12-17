@@ -1,6 +1,6 @@
 # IndiaOK
 
-Remote job boards mix in roles restricted to US or EU residents, keep old listings online for months and put useful filters behind paywalls. IndiaOK lists remote data engineering, analyst, data science, BI and ML / AI roles open to people living in India. It’s free to use. Each card shows the location or hiring evidence and where to apply.
+Remote job boards mix in roles restricted to US or EU residents, keep old listings online for months and put useful filters behind paywalls. IndiaOK lists remote jobs across professions open to people living in India. It’s free to use. Each card shows the location or hiring evidence and where to apply.
 
 > Screenshot placeholder — IndiaOK job index with eligibility evidence and filters.
 
@@ -56,20 +56,22 @@ The verifier checks direct employer boards only. It reports the posting count pe
 
 The thirteen employer systems offer public feeds. No account or API key is required for these endpoints. SmartRecruiters requests only public remote postings in India, then loads their details. An authorized [SmartRecruiters API key](https://developers.smartrecruiters.com/docs/authentication-api-key) can optionally be supplied through `SMARTRECRUITERS_API_KEY` in the Python process. Never put it in the site or Git. Workable repeats a posting per country, so its adapter groups matching shortcodes before classification. Pinpoint publishes workplace details in JSON and dates via RSS. We join them by job ID and flag incomplete feeds rather than assuming an old opening is new. Recruitee and Personio use employer XML feeds.
 
-Breezy’s remote flag also covers hybrid listings. We check the work arrangement for each location separately. Rippling can list one job under several cities. We fetch a single detail record per matching title and ID for India, regional and unspecified remote locations. Manatal’s public feed omits publication dates. We request only jobs created in the past 30 days and show the first observation date.
+Breezy’s remote flag also covers hybrid listings. We check the work arrangement for each location separately. Rippling can list one job under several cities. We fetch a single detail record per job ID for India, regional and unspecified remote locations. Manatal’s public feed omits publication dates. We request only jobs created in the past 30 days and show the first observation date.
 
-### Free partner feeds
+### Public job feeds
 
 | Source | Search and refresh interval | Application and credit |
 | --- | --- | --- |
-| [Himalayas](https://himalayas.app/docs/remote-jobs-api) | India and worldwide results for seven role searches, at least 6 hours apart | Use the supplied `applicationLink` and link the credit to Himalayas. |
-| [Jobicy](https://github.com/Jobicy/remote-jobs-api) | `geo=apac,anywhere` and `industry=data-science`, at least 1 hour apart | Link to the original Jobicy URL. Verify slugs with `?get=locations` and `?get=industries`. |
+| [Himalayas](https://himalayas.app/docs/remote-jobs-api) | Recent India and worldwide listings across all professions, plus seven specialist searches every 6 hours | Keep the supplied application link and link the credit to Himalayas. |
+| [Jobiba](https://jobiba.com/job-feeds) | Follow the full India remote 30-day feed at most once an hour | Link “Source: Jobiba.com” and Apply directly to the supplied Jobiba job URL. No sign-up gate. |
+| [Jobicy](https://github.com/Jobicy/remote-jobs-api) | All industries in APAC and anywhere, at least 1 hour apart | Link to the original Jobicy URL. |
+| [Remote First Jobs](https://remotefirstjobs.com/jobs-api) | India and worldwide text searches, up to five pages each per hour, delayed by 24 hours | Name Remote First Jobs and link to the supplied listing. No further distribution or Google Jobs markup. |
 | [Remote OK](https://remoteok.com/api) | One list request at most every 6 hours | Skip the legal notice. Credit and link directly to the Remote OK job. |
-| [Remotive](https://github.com/remotive-com/remote-jobs-api) | `category=data`, at least 6 hours apart, with a 24-hour publication delay | Credit Remotive and send applicants to its job page. |
+| [Remotive](https://github.com/remotive-com/remote-jobs-api) | All categories, at least 6 hours apart, with a 24-hour publication delay | Credit Remotive and send applicants to its job page. |
 
-The four feeds are configured as boards with slug `all`. Each card retains the actual hiring company and a linked `via` credit. SQLite records attempts even on failure. Preserve the same database between runs to enforce intervals. A sync can include several search queries or cursor pages. The optional free `HIMALAYAS_API_KEY` expands the page limit per search from one to five. Pass it as a local environment variable or a GitHub Actions repository secret. Never put keys in source files or the browser.
+Each feed is configured as a board with slug `all`. Cards retain the hiring company and linked source credit. SQLite records each attempt, including failures. Preserve the database between runs to enforce intervals. One sync may include multiple pages or searches. The optional `HIMALAYAS_API_KEY` increases the general search from 7 to 35 pages and each specialist search from 1 to 5. Keep keys in environment variables or GitHub Actions secrets.
 
-Himalayas uses an empty country list for worldwide hiring. We check timezone restrictions and contradictory text. Its `pubDate` marks edits, so we show the first sighting and reject stale edits and expired listings. Employers take precedence over matching partner copies within seven days. We also suppress undated copies when the title, company and long excerpts at both ends of the description match. No partner listings are submitted to external job indexes. The reader RSS feed excludes [Himalayas](https://himalayas.app/terms) and Remotive.
+Himalayas uses an empty country list for worldwide hiring. We check timezone restrictions and contradictory text. Its `pubDate` marks edits, so we show the first sighting and reject stale edits and expired listings. Search hits still require location evidence. Text matches and blank locations alone cannot qualify a job. Capped or rolling feeds may drop an opening before the employer closes it. Duplicate checks compare the company, title, eligibility, geography and listing text. Direct employer pages take priority when the details agree. We keep distinct posts such as C# and C++ Developer and collapse identical copies from one portal. We don’t submit listings to external job indexes. RSS excludes Himalayas, Jobiba, Remote First Jobs and Remotive.
 
 ### Weekly employer discovery
 
@@ -81,7 +83,7 @@ The Sunday 02:17 UTC job hands off its dated matches in a small separate cache. 
 
 ## Eligibility and limits
 
-[Title rules](titles.yaml) are case-insensitive. The five role filters can overlap. A listing tagged for both analysts and engineers appears once in the combined results. The rules require a matching role in the description for ambiguous titles such as “Data Specialist”. Product and insights analysts need SQL plus an analytics method or BI tool in the description. Software Engineer, Data and specialist titles such as Snowflake Engineer require data engineering evidence in the description, such as ETL or pipeline work. Reporting analysts require SQL or a BI tool. SQL developers require warehouse or ETL evidence. ML / AI titles require data, model or machine-learning evidence. Exclusions win. The [classifier](indiaok/eligibility.py) looks for a remote-work signal in the posting or a structured field, checks explicit restrictions, and records a literal excerpt of up to 200 characters from the visible text.
+IndiaOK checks remote eligibility across all professions. [Title rules](titles.yaml) group openings into 19 filters. The original data and AI groups still use description checks for ambiguous titles and may overlap. Other titles use the first matching profession or **Other**. A missing keyword never disqualifies a vacancy. We skip talent pools, general application forms and placeholders. The [classifier](indiaok/eligibility.py) checks structured fields and the listing text for remote work, geographic eligibility and conflicts. It saves an exact excerpt of up to 200 characters.
 
 | Result | Meaning |
 | --- | --- |
@@ -94,29 +96,29 @@ The Sunday 02:17 UTC job hands off its dated matches in a small separate cache. 
 
 ## Freshness and audit
 
-`python -m indiaok.run` updates `indiaok.sqlite3` by source, company slug and posting ID. Preserve this file between runs. All indexed postings, including non-data and rejected ones, retain first and last sighting times. For non-data roles, hiring history uses structured fields and the title only. A successful feed closes missing roles. A failed board is hidden until its next successful fetch. Its rows remain in the audit history. A skipped board keeps the results from its own latest successful fetch. Curated employers and recent data hits refresh every run. Other discovered boards rotate through eight half-hour buckets. A pool of workers caps concurrency at four per host and spaces requests, with bounded retries and backoff for employer APIs. Greenhouse, SmartRecruiters and Rippling load candidate details after checking titles. Workable only offers descriptions in bulk, so we request details only for boards with candidate titles.
+`python -m indiaok.run` tracks source, company slug, posting ID and sighting times in `indiaok.sqlite3`. Preserve this database. A successful feed closes missing roles. A failed board is hidden until its next successful fetch. Skipped boards retain their latest status. On upgrade, previously unassessed non-data jobs stay hidden until their board refreshes. Curated employers and discovered boards with recent eligible openings refresh every run. Other discovered boards rotate through eight half-hour buckets. Employer requests use per-host concurrency limits, delays and bounded retries.
 
-`python scripts/funnel_report.py` reads the latest SQLite snapshot offline and prints counts and the 30 most frequent exclusion excerpts grouped by reason. The workflow prints the same report. The pipeline logs database size, clears older non-data and closed descriptions after 45 days and runs SQLite VACUUM weekly.
+`python scripts/funnel_report.py` reads the latest SQLite snapshot offline and prints counts and the 30 most frequent exclusion excerpts grouped by reason. CI prints counts only. Feed requests require HTTPS, reject redirects and stop at 32 MiB per response. Jobicy and Jobiba reads fail closed after 25 pages or a malformed cursor. The pipeline logs database size, clears descriptions of old ineligible listings and long-closed jobs after 45 days and runs SQLite VACUUM weekly.
 
 Jobs in the default view must be open, first seen within 30 days, unexpired and posted within 30 days when the publication date is known. Lever, Personio and Rippling supply a creation timestamp. For other boards we use the publication date when present. A missing date falls back to first seen. JazzHR exports lack posting dates. If the job ID contains an older creation stamp, we conservatively hide that job. The feed build time and ID are never displayed as the posting date. Edits never reset the clock. “New today” uses Indian Standard Time.
 
-**Never commit refresh output.** Git ignores generated files under `site/data/`. Only the synthetic employer fixture belongs in Git. The test suite checks tracked data for Himalayas, Jobicy, Remote OK and Remotive jobs, including nested records. The site emits no `JobPosting` structured data.
+**Never commit refresh output.** Git ignores generated files under `site/data/`. Only the synthetic employer fixture belongs in Git. The test suite checks tracked data for jobs from all six feeds, including nested records. The site emits no `JobPosting` structured data.
 
 - `site/data/jobs.json` contains only eligible cards, with skills, history and short employer excerpts.
 - `site/data/unclear.json` contains the separate opt-in list. These jobs never contribute to the eligible count or “new today”.
 - `site/data/older.json` contains only open eligible jobs aged 31–60 days. This optional range stays out of the main list, today’s count and RSS. Some sources only supply a shorter window.
 - The Vite build emits `/feed.xml` with up to 50 newest eligible, shareable listings. Jobicy and Remote OK items credit and link to their source.
-- `site/data/meta.json` records UTC run time, board counts, failures, unique postings, title matches, eligibility totals and displayed jobs. The `sources` map separates this run’s attempted boards and failures from all active listings. After freshness checks and deduplication, `recent_data_jobs` equals `recent_excluded` + `recent_unclear` + `jobs_shown`.
+- `site/data/meta.json` records UTC run time, board counts, failures, unique postings, recent openings, data-specific counts, eligibility totals and displayed jobs. The `sources` map separates this run’s attempted boards and failures from all active listings. After freshness checks and deduplication, `recent_jobs` equals `recent_excluded` + `recent_unclear` + `jobs_shown`. The data-specific count `recent_data_jobs` is a subset.
 
 ## Hiring history
 
-Each card’s `history` counts distinct postings from earlier runs on that employer board. It covers all titles, including closed roles, and omits the card itself. The latest stored eligibility label counts once per job ID. `latest_india_ok` is the last sighting of a role in that group. A company’s first successful run shows “No history yet”. Preserve the database to keep this signal.
+Each card’s `history` counts distinct postings from earlier runs on that employer board. It covers all titles, including closed roles, and omits the card itself. The latest stored eligibility label counts once per job ID. `latest_india_ok` is the last sighting of a role in that group. A company’s first successful run shows “No history yet”. Preserve the database to keep this signal. General applications, placeholder listings and talent pools are excluded.
 
 In the Unclear filter, employers with past `india_ok` roles appear first unless you select Best match. This is a lead to check with the employer. It never changes eligibility. Exclusions include many countries and office requirements, so they cannot establish a US-only hiring policy.
 
 ## Searching and tailoring
 
-Open **Job feed** in the header and copy the link into an RSS reader to follow new openings. Choose one or more roles and seniority levels, plus the posting age and eligibility. The optional International employers only filter includes known headquarters outside India. Employers without confirmed headquarters stay in the unfiltered view. Results load 50 at a time. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
+Open **Job feed** in the header and copy the link into an RSS reader to follow new openings. Choose one or more roles and seniority levels, plus the posting age and eligibility. The optional International employers only filter includes known headquarters outside India. Employers without confirmed headquarters stay in the unfiltered view. Results load 50 at a time. The busiest six groups and active selections stay visible. Choose **Show all 19** to see every profession. Each role count reflects the other filter groups. Remove a filter above the results or use Clear all. Search company names, roles and skills, or select a skill on a card. Share the URL or copy a single job link. Saved and applied flags use this browser’s local storage. Closed jobs drop out of both views.
 
 Choose **Upload résumé to match jobs** under the search box. A PDF with selectable text, a DOCX or a TXT file works (up to 5 MB and 40,000 characters). **Best match** ranks the whole filtered list before pagination. The score is twice the shared skill count divided by the sum of each list’s unique skill counts. Only skills tagged in the job index count. Your filters, shared links and eligibility stay independent of your résumé. Remove the file or reload the page to clear it.
 
@@ -132,7 +134,11 @@ If the file contains no recognised skills, the board keeps your chosen sort and 
 
 ### GitHub Actions
 
-The [refresh workflow](.github/workflows/refresh.yml) tests and builds pull requests without refreshing data or deploying. Pushes to `main`, **Run workflow** and scheduled runs at minutes 13 and 43 of each hour UTC also restore the SQLite cache, check employer feeds, save history and upload the `indiaok-site` artifact for two days. The artifact excludes `dist/data/` and `dist/feed.xml` because both can contain aggregator jobs. Pages deploys directly from the full `dist/` directory. Cache eviction resets first-seen history.
+The [refresh workflow](.github/workflows/refresh.yml) tests and builds pull requests without refreshing or deploying. Main pushes, scheduled runs at minutes 13 and 43 UTC and manual runs refresh the index. The two-day static artifact excludes `dist/data/` and `dist/feed.xml`. Only the direct Pages deployment uses the full build.
+
+**History and feed limits.** The runner imports the prior SQLite cache and builds a fresh `indiaok-history-v2-` database. It saves employer postings, board state and discovery records. For portal roles it keeps only fingerprints, timestamps and eligibility labels. The working database, application links, titles, descriptions and excerpts from portals stay out of new caches. Older v1 entries can persist until removed or evicted. Losing history resets first-seen tracking.
+
+Only the first attempt of an upstream `main` refresh can reserve portal requests. A separate cache records the workflow run number and deadlines before network calls. First setup, a missing clock or a gap in run numbers starts a full one- or six-hour wait. This deliberately favours the portal limits when another workflow run, including a PR, interrupts the sequence. Later reservations include the workflow’s 20-minute timeout to cover interruptions. While a portal is cooling down, the pipeline can reuse its last published cards only if their fingerprints and last successful sighting still match. The usual expiry, age and duplicate checks still apply. An unavailable or changed live card stays hidden until a matching snapshot or another permitted refresh. Skipped portal counts cover restored cards only.
 
 Only `main` in `Kishanr7/indiaok` can publish. Every successful push build deploys to Cloudflare Pages, including design-only changes. If either `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the workflow logs the skip. The tests, cache and artifact still run.
 
