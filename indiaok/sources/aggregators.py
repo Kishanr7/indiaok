@@ -247,9 +247,14 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
                 ):
                     raise ValueError("Unexpected Jobiba cursor")
                 continue
-            if board.ats != "jobicy" or not data.get("hasMore"):
+            if board.ats != "jobicy":
                 break
+            more = data.get("hasMore")
             cursor = data.get("nextCursor")
+            if not isinstance(more, bool) or (not more and cursor not in (None, "")):
+                raise ValueError("Inconsistent Jobicy pagination")
+            if not more:
+                break
             if not isinstance(cursor, str) or not cursor.strip() or len(cursor) > MAX_CURSOR_LENGTH:
                 raise ValueError("Missing or invalid Jobicy cursor")
             encoded = quote_plus(cursor)

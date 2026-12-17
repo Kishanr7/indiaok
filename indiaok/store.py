@@ -159,7 +159,7 @@ def hiring_history(
             columns
             + """ FROM jobs
             WHERE source=? AND slug=? AND id<>? AND first_seen_at<? AND (via='' OR company=?)
-                  AND is_listing=1""",
+                  AND (is_listing=1 OR vacancy(title))""",
             (row["source"], row["slug"], row["id"], stamp, row["company"]),
         ).fetchone()
     return dict(summary)
@@ -176,6 +176,9 @@ def export(
     identities: dict[tuple[str, str, str], bytes] | None = None,
 ) -> dict[str, Any]:
     db.row_factory = sqlite3.Row
+    # An old non-data posting can be a real historical vacancy even when it
+    # has never been reassessed for public display by the current classifier.
+    db.create_function("vacancy", 1, is_listing, deterministic=True)
     stamp = now.isoformat()
     counts, sources, rows, old = snapshot(db, now, identities)
     public = []

@@ -76,6 +76,7 @@ jobs:
         id: cooldown
         if: >-
           github.event_name != 'pull_request' &&
+          github.run_attempt == 1 &&
           github.repository == 'Kishanr7/indiaok' &&
           !github.event.repository.fork && github.ref == 'refs/heads/main'
         uses: actions/cache/restore@v5

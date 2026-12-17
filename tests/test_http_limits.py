@@ -109,3 +109,33 @@ def test_cursor_limit_includes_url_encoding() -> None:
     page = {"jobs": [], "hasMore": True, "nextCursor": "+" * 500}
     with pytest.raises(ValueError, match="Oversized Jobicy"):
         aggregators.fetch(board, lambda _: page)
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        {},
+        {"nextCursor": "valid"},
+        {"hasMore": None},
+        {"hasMore": 0},
+        {"hasMore": "false"},
+        {"hasMore": True},
+        {"hasMore": False, "nextCursor": "still-more"},
+    ],
+)
+def test_jobicy_malformed_pagination_fails_the_whole_read(state: dict[str, object]) -> None:
+    get = MagicMock(
+        side_effect=[
+            {"jobs": [], "hasMore": True, "nextCursor": "next"},
+            {"jobs": [], **state},
+        ]
+    )
+    with pytest.raises(ValueError, match="Jobicy"):
+        aggregators.fetch(Company("Jobicy", "jobicy", "all"), get)
+    assert get.call_count == 2
+
+
+@pytest.mark.parametrize("state", [{}, {"nextCursor": None}, {"nextCursor": ""}])
+def test_jobicy_explicit_last_page(state: dict[str, object]) -> None:
+    page = {"jobs": [], "hasMore": False, **state}
+    assert aggregators.fetch(Company("Jobicy", "jobicy", "all"), lambda _: page) == []

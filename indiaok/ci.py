@@ -14,16 +14,21 @@ from typing import Any
 from .funnel import identity
 from .sources import LIVE_DATA, get_json
 from .sources.aggregators import HOURS
+from .titles import is_listing
 
 CLOCK = Path("feed-clock.json")
 Card = dict[str, Any]
 
 
-def reserve(clock: Path, now: datetime) -> set[str]:
+def reserve(clock: Path, now: datetime, run_number: int) -> set[str]:
     """Write a separate, timestamp-only reservation BEFORE any portal requests."""
     previous = json.loads(clock.read_text(encoding="utf-8")) if clock.exists() else {}
+    # A prefix restore can return a stale entry if the newest reservation was
+    # evicted. Never infer permission across a gap in the workflow sequence.
+    if previous.get("run") != run_number - 1:
+        previous = {}
     ready = set()
-    deadlines = {}
+    deadlines = {"run": run_number}
     for name, hours in HOURS.items():
         interval = timedelta(hours=hours)
         if name not in previous:
@@ -78,7 +83,7 @@ def remember(db: sqlite3.Connection) -> None:
                     digest(r["source"], r["slug"], r["company"]),
                     r["first_seen_at"],
                     r["last_seen_at"],
-                    r["eligibility"] if r["is_listing"] else None,
+                    r["eligibility"] if is_listing(r["title"]) else None,
                     r["posted_at"],
                     identity(r),
                 )
@@ -207,7 +212,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("reserve", "project"))
     if parser.parse_args().action == "reserve":
-        permitted = reserve(CLOCK, datetime.now(UTC))
+        permitted = reserve(CLOCK, datetime.now(UTC), int(os.environ["GITHUB_RUN_NUMBER"]))
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as handle:
             print("permitted=" + ",".join(sorted(permitted)), file=handle)
     else:

@@ -16,6 +16,8 @@ from indiaok.discovery import directory
 from indiaok.models import Company, Job
 from indiaok.run import run
 from indiaok.sources.aggregators import HOURS
+from indiaok.store import export, ingest, initialize
+from indiaok.titles import Titles
 from scripts.funnel_report import report
 
 NOW = datetime(2026, 12, 17, tzinfo=UTC)
@@ -46,15 +48,25 @@ FEED_JOB = Job(
 
 def test_reservation_survives_interruption_and_cache_loss(tmp_path: Path) -> None:
     clock = tmp_path / "clock.json"
-    assert not ci.reserve(clock, NOW)
-    assert not ci.reserve(clock, NOW + timedelta(minutes=59))
-    assert ci.reserve(clock, NOW + timedelta(hours=1)) == {k for k, v in HOURS.items() if v == 1}
+    assert not ci.reserve(clock, NOW, 1)
+    assert not ci.reserve(clock, NOW + timedelta(minutes=59), 2)
+    assert ci.reserve(clock, NOW + timedelta(hours=1), 3) == {k for k, v in HOURS.items() if v == 1}
     # No database or successful refresh is necessary to keep the reservation.
-    assert not ci.reserve(clock, NOW + timedelta(hours=2, minutes=19))
-    assert set(HOURS) == ci.reserve(clock, NOW + timedelta(hours=6))
+    assert not ci.reserve(clock, NOW + timedelta(hours=2, minutes=19), 4)
+    assert set(HOURS) == ci.reserve(clock, NOW + timedelta(hours=6), 5)
     lost = tmp_path / "empty.json"
-    assert not ci.reserve(lost, NOW + timedelta(hours=6, minutes=1))
-    assert not ci.reserve(lost, NOW + timedelta(hours=7))
+    assert not ci.reserve(lost, NOW + timedelta(hours=6, minutes=1), 6)
+    assert not ci.reserve(lost, NOW + timedelta(hours=7), 7)
+
+
+def test_older_cache_cannot_repeat_an_interrupted_reservation(tmp_path: Path) -> None:
+    clock = tmp_path / "clock.json"
+    assert not ci.reserve(clock, NOW, 21)
+    older = clock.read_bytes()
+    assert "jobiba" in ci.reserve(clock, NOW + timedelta(hours=1), 22)
+    clock.write_bytes(older)
+    assert not ci.reserve(clock, NOW + timedelta(minutes=90), 23)
+    assert "jobiba" in ci.reserve(clock, NOW + timedelta(minutes=150), 24)
 
 
 def test_workflow_reserves_before_feeds_and_saves_only_projected_history() -> None:
@@ -75,6 +87,7 @@ def test_workflow_reserves_before_feeds_and_saves_only_projected_history() -> No
     gates = {step["id"]: step["if"] for step in steps if "id" in step}
     assert "refs/heads/main" in gates["cooldown"] and "Kishanr7/indiaok" in gates["cooldown"]
     assert "!= 'pull_request'" in gates["cooldown"]
+    assert "github.run_attempt == 1" in gates["cooldown"]
     assert "steps.cooldown.outcome" in gates["clocks"]
     assert "steps.clocks.outcome" in steps[save[0][0]]["if"]
     for i in (refresh, save[1][0]):
@@ -163,6 +176,27 @@ def test_history_only_cache_round_trip(tmp_path: Path, capsys: pytest.CaptureFix
 def test_discovery_filters_jobiba_domain_and_slug() -> None:
     data = b"ats,slug,company_name\nlever,jobiba-com,Board\nashby,sample,Jobiba.com\nlever,other,Example\n"
     assert [b.slug for b in directory([], data)] == ["other"]
+
+
+@pytest.mark.parametrize(("board", "job"), [(EMPLOYER, DIRECT), (PORTAL, FEED_JOB)])
+def test_legacy_history_keeps_closed_roles_without_counting_signups(
+    board: Company, job: Job, tmp_path: Path
+) -> None:
+    titles = Titles()
+    with closing(sqlite3.connect(":memory:")) as db:
+        initialize(db)
+        ingest(db, board, [job, replace(job, id="form", title="General Application")], NOW, titles)
+        ingest(db, board, [], NOW + timedelta(minutes=1), titles)
+        db.execute("ALTER TABLE jobs DROP COLUMN is_listing")
+        initialize(db)
+        ci.enable(db)
+        later = NOW + timedelta(hours=2)
+        ingest(db, board, [replace(job, id="new", location="Remote")], later, titles)
+        ci.remember(db)
+        export(db, tmp_path, later, 1, [], restored={})
+        (card,) = json.loads((tmp_path / "unclear.json").read_text(encoding="utf-8"))
+        assert card["history"]["india_ok"] == 1
+        assert card["history"]["latest_india_ok"] == NOW.isoformat()
 
 
 def test_cache_preserves_age_and_cannot_revive_closed_or_expired_jobs(tmp_path: Path) -> None:
