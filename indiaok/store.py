@@ -1,7 +1,6 @@
 import json
 import sqlite3
 from collections import Counter
-from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -11,7 +10,7 @@ from .funnel import snapshot
 from .models import Company, Job
 from .schedule import STATE
 from .skills import conditions, extract
-from .titles import Titles
+from .titles import Titles, is_listing
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -23,18 +22,23 @@ CREATE TABLE IF NOT EXISTS jobs (
     is_data INTEGER, eligibility TEXT, evidence TEXT,
     first_seen_at TEXT, last_seen_at TEXT, is_open INTEGER,
     via TEXT DEFAULT '', hq TEXT DEFAULT '',
+    is_listing INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (source, slug, id)
 )
 """
 UPSERT = """
-INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
+INSERT INTO jobs (
+    source, slug, id, company, title, location, other_locations, workplace, description,
+    apply_url, posted_at, deadline, employment, salary, is_data, eligibility, evidence,
+    first_seen_at, last_seen_at, is_open, via, hq, is_listing
+) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)
 ON CONFLICT(source,slug,id) DO UPDATE SET
     company=excluded.company, title=excluded.title, location=excluded.location,
     other_locations=excluded.other_locations, workplace=excluded.workplace,
     description=excluded.description, apply_url=excluded.apply_url,
     posted_at=COALESCE(excluded.posted_at, jobs.posted_at), deadline=excluded.deadline,
     employment=excluded.employment, salary=excluded.salary, is_data=excluded.is_data,
-    eligibility=excluded.eligibility, evidence=excluded.evidence,
+    is_listing=excluded.is_listing, eligibility=excluded.eligibility, evidence=excluded.evidence,
     last_seen_at=excluded.last_seen_at, is_open=1, via=excluded.via, hq=excluded.hq
 """
 
@@ -47,6 +51,16 @@ def initialize(db: sqlite3.Connection) -> None:
         for field in ("via", "hq"):
             if field not in columns:
                 db.execute(f"ALTER TABLE jobs ADD COLUMN {field} TEXT DEFAULT ''")
+        if "is_listing" not in columns:
+            # Only data jobs had their descriptions checked on earlier refreshes.
+            if not db.in_transaction:
+                db.execute("BEGIN")
+            db.execute("ALTER TABLE jobs ADD COLUMN is_listing INTEGER NOT NULL DEFAULT 0")
+            checked = db.execute("SELECT rowid,title FROM jobs WHERE is_data").fetchall()
+            db.executemany(
+                "UPDATE jobs SET is_listing=1 WHERE rowid=?",
+                ((key,) for key, title in checked if is_listing(title)),
+            )
 
 
 def ingest(
@@ -55,9 +69,9 @@ def ingest(
     rows = []
     stamp = now.isoformat()
     for job in jobs:
-        is_data = titles.matches(job.title, job.description)
-        # Non-data listings need only their structured hiring signal for company history.
-        status, evidence = classify(job if is_data else replace(job, description=""))
+        listing = is_listing(job.title)
+        is_data = listing and titles.matches(job.title, job.description)
+        status, evidence = classify(job)
         rows.append(
             (
                 board.ats,
@@ -81,6 +95,7 @@ def ingest(
                 stamp,
                 job.via,
                 job.hq or board.hq,
+                listing,
             )
         )
     if len({job.id for job in jobs}) != len(jobs):
@@ -95,7 +110,8 @@ def ingest(
         db.executemany(UPSERT, rows)
         cutoff = (now - timedelta(days=30)).isoformat()
         hit = db.execute(
-            """SELECT 1 FROM jobs WHERE source=? AND slug=? AND is_open AND is_data
+            """SELECT 1 FROM jobs WHERE source=? AND slug=? AND is_open AND is_listing
+          AND eligibility IN ('india_ok','region_ok')
           AND first_seen_at>=? AND (posted_at IS NULL OR posted_at BETWEEN ? AND ?)
           AND (deadline IS NULL OR deadline>?) LIMIT 1""",
             (board.ats, board.slug, cutoff, cutoff, stamp, stamp),
@@ -103,7 +119,7 @@ def ingest(
         db.execute(
             """INSERT INTO board_state(source,slug,success,data_hit) VALUES(?,?,?,?)
           ON CONFLICT(source,slug) DO UPDATE SET success=excluded.success,
-          data_hit=COALESCE(excluded.data_hit,board_state.data_hit), active=1""",
+          data_hit=excluded.data_hit, active=1""",
             (board.ats, board.slug, stamp, stamp if hit else None),
         )
 
@@ -175,7 +191,7 @@ def export(
         job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
         job["history"] = hiring_history(db, row, stamp)
         description = row["description"] or ""
-        job["roles"] = titles.roles(row["title"], description)
+        job["roles"] = titles.professions(row["title"], description)
         job["skills"] = extract(row["title"] + "\n" + description, job["roles"])
         job["conditions"] = conditions(description)
         job["salary"] = row["salary"] if len(row["salary"]) <= 150 else ""
@@ -193,6 +209,7 @@ def export(
         "failures",
         "jobs_found",
         "data_jobs",
+        "recent_jobs",
         "recent_data_jobs",
         "recent_india_ok",
         "recent_region_ok",

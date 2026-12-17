@@ -19,6 +19,8 @@ Source = Literal[
     "manatal",
     "himalayas",
     "jobicy",
+    "jobiba",
+    "remotefirstjobs",
     "remoteok",
     "remotive",
 ]

@@ -1,5 +1,6 @@
 import { test } from "node:test"
 import { File } from "node:buffer"
+import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 import { clearSuggestion, day, filterJobs, historyLine, indiaDate, pageSize, relative, type Job } from "../site/src/jobs"
 import { rss } from "../site/src/rss"
@@ -61,13 +62,16 @@ test("RSS credits permitted sources, escapes text and excludes stale and restric
     { ...a, company:"A&B", title:"<Data Analyst>" },
     { ...b, source:"remoteok", via:"Remote OK", apply_url:"https://remoteok.com/jobs/1" },
     { ...b, source:"jobicy", via:"Jobicy", apply_url:"https://jobicy.com/jobs/1" },
-    ...["himalayas","remotive"].map(source=>({...a, source, company: "restricted"})),
-    { ...a, source: "Himalayas", company: "restricted" },
-    { ...a, source: "jobicy", via: "Himalayas", company: "restricted" },
+    ...["himalayas", "remotive", "jobiba", "remotefirstjobs", "Himalayas", "Jobiba.com", "Remote First Jobs"]
+      .flatMap(name => [
+        { ...a, source: name, company: "restricted" },
+        { ...a, source: "jobicy", via: name, company: "restricted" },
+      ]),
     { ...a, title: "old", posted_at:age(31) },
     { ...a, title: "uncertain", eligibility:"unclear" },
   ],now)
   assert.match(feed,/&lt;Data Analyst&gt; at A&amp;B/)
+  assert.match(feed, /<description>Remote jobs open to applicants in India<\/description>/)
   assert.ok(feed.includes("via Remote OK</title><link>https://remoteok.com/jobs/1"))
   assert.ok(feed.includes("via Jobicy</title><link>https://jobicy.com/jobs/1"))
   assert.doesNotMatch(feed,/restricted|uncertain|old at/)
@@ -122,6 +126,20 @@ test("role filters support one or more roles without duplicating a mixed job", (
   assert.deepEqual(filter("role=engineering&role=analyst&level=lead"), [a])
   assert.deepEqual(filter("role=bi"), [])
   assert.deepEqual(filter("level=senior&level=lead"), [b, a])
+})
+test("the board keeps the original role links and includes jobs across professions", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8")
+  const roles = [...html.matchAll(/name="role" value="([^"]+)"/g)].map(match => match[1])
+  assert.deepEqual(roles.sort(), [
+    "analyst", "bi", "design", "education", "engineering", "finance", "healthcare",
+    "legal", "marketing", "ml", "operations", "other", "people", "product", "sales",
+    "science", "software", "support", "writing",
+  ])
+  const jobs = roles.map(role => ({ ...a, id: role, roles: [role] }))
+  for (const role of roles) {
+    const results = filterJobs(jobs, new URLSearchParams({ role }), {}, now)
+    assert.deepEqual(results.map(job => job.id), [role])
+  }
 })
 test("stale snapshots and expired postings disappear", () => {
   assert.deepEqual(

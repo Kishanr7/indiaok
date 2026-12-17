@@ -6,10 +6,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from indiaok.models import Company, Job
 from indiaok.run import run
-from indiaok.store import SCHEMA, export, ingest
+from indiaok.schedule import maintain
+from indiaok.store import SCHEMA, export, ingest, initialize
 from indiaok.titles import Titles
+from scripts.funnel_report import report
 
 BOARD = Company("Demo", "greenhouse", "demo")
 OTHER = Company("Other", "greenhouse", "other")
@@ -71,14 +75,80 @@ def test_visibility_and_audit(tmp_path: Path) -> None:
     assert (meta["jobs_found"], meta["data_jobs"], meta["jobs_shown"], meta["new_today"]) == (
         8,
         7,
+        3,
         2,
-        1,
     )
-    assert meta["eligibility"] == {"india_ok": 4, "region_ok": 1, "unclear": 1, "excluded": 1}
+    assert meta["eligibility"] == {"india_ok": 5, "region_ok": 1, "unclear": 1, "excluded": 1}
+    assert meta["recent_jobs"] == meta["sources"][BOARD.ats]["recent_jobs"] == 5
     assert (meta["recent_data_jobs"], meta["recent_excluded"], meta["recent_unclear"]) == (4, 1, 1)
-    first, second = json.loads((tmp_path / "jobs.json").read_text())
+    first, writer, second = json.loads((tmp_path / "jobs.json").read_text())
     assert first["skills"] == ["SQL", "Spark"] and "description" not in first
+    assert writer["roles"] == ["writing"]
     assert second["evidence"] == "Remote, APAC"
+
+
+def test_legacy_non_data_waits_for_recheck(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "legacy.sqlite3"
+    sales = replace(JOB, id="2", title="Account Executive")
+    titles = Titles()
+    with closing(sqlite3.connect(path)) as db:
+        initialize(db)
+        ingest(db, BOARD, [JOB, sales], NOW, titles)
+        db.execute("ALTER TABLE jobs DROP COLUMN is_listing")
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        report(db)
+        assert "recent_jobs=1" in capsys.readouterr().out
+    with closing(sqlite3.connect(path)) as db:
+        # A legacy board could have mistaken a data-themed talent pool for a job.
+        db.execute(
+            """INSERT INTO jobs (source,slug,id,title,is_data,is_open,first_seen_at,last_seen_at,
+            eligibility) VALUES (?,?, 'pool', 'Data Engineer Talent Pool',1,1,?,?,'india_ok')""",
+            (BOARD.ats, BOARD.slug, NOW.isoformat(), NOW.isoformat()),
+        )
+        initialize(db)
+        initialize(db)
+        assert export(db, tmp_path, NOW, 0, [])["jobs_shown"] == 1
+        assert [j["title"] for j in json.loads((tmp_path / "jobs.json").read_text())] == [JOB.title]
+        later = NOW + timedelta(hours=1)
+        ingest(db, BOARD, [JOB, sales], later, titles)
+        assert export(db, tmp_path, later, 1, [])["jobs_shown"] == 2
+        _, card = json.loads((tmp_path / "jobs.json").read_text())
+        assert card["roles"] == ["sales"] and card["first_seen_at"] == NOW.isoformat()
+
+
+def test_non_data_evidence_retention_and_board_priority(tmp_path: Path) -> None:
+    designer = replace(
+        JOB,
+        title="Product Designer",
+        location="Remote",
+        description="Applications are open to candidates based in India. Figma required.",
+    )
+    blocked = replace(JOB, id="2", title="Chef", description="Applicants must be based in Canada.")
+    signup = replace(JOB, id="3", title="General Application")
+    unclear = replace(JOB, id="4", title="Teacher", location="Remote")
+    titles = Titles()
+    with closing(sqlite3.connect(":memory:")) as db:
+        initialize(db)
+        ingest(db, BOARD, [designer, blocked, signup, unclear], NOW, titles)
+        assert db.execute("SELECT data_hit FROM board_state").fetchone()[0] == NOW.isoformat()
+        meta = export(db, tmp_path, NOW, 1, [])
+        assert meta["recent_jobs"] == 3 and meta["recent_data_jobs"] == 0
+        assert meta["recent_excluded"] == meta["recent_unclear"] == meta["jobs_shown"] == 1
+        (card,) = json.loads((tmp_path / "jobs.json").read_text())
+        assert card["roles"] == ["design"] and "based in India" in card["evidence"]
+        (pending,) = json.loads((tmp_path / "unclear.json").read_text())
+        assert pending["roles"] == ["education"]
+        later = NOW + timedelta(hours=1)
+        ingest(db, BOARD, [blocked, signup, unclear], later, titles)
+        assert db.execute("SELECT data_hit FROM board_state").fetchone()[0] is None
+        ingest(db, BOARD, [designer], later, titles)
+        older = NOW + timedelta(days=46)
+        maintain(db, older)
+        export(db, tmp_path, older, 0, [])
+        (card,) = json.loads((tmp_path / "older.json").read_text())
+        assert card["skills"] == ["Figma"]
 
 
 def test_jazzhr_old_ids_stay_in_audit_without_becoming_new_jobs(tmp_path: Path) -> None:

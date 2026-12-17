@@ -56,6 +56,8 @@ SYNDICATORS = {
     "remoteok",
     "himalayas",
     "jobicy",
+    "jobiba",
+    "remotefirstjobs",
     "wellfound",
     "weworkremotely",
     "talentify",

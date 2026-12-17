@@ -252,6 +252,11 @@ def test_remote_with_hybrid_conflict() -> None:
         "Work Mode: Hybrid – 3 days in the office.",
         "Work Mode- Work from Office",
         "Shift from 2 PM to 12 AM IST (Hybrid)",
+        "This is a hybrid role based in Bangalore.",
+        "This is an on-site position.",
+        "3 days work from office",
+        "2 days per week in the office",
+        "Mandatory one month work from office requirement.",
     ]:
         assert classify(replace(india, description=line)) == ("excluded", line)
     text = "This is a hybrid developer/support role. It is 100% remote from India."

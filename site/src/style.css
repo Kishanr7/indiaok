@@ -652,6 +652,21 @@ fieldset {
 fieldset + fieldset {
   border-top: 1px solid var(--line);
 }
+#role-toggle {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  min-height: 44px;
+}
+#role-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#role-options {
+  clear: both;
+}
+#role-toggle[hidden] + #role-options label:nth-child(n + 7) {
+  display: none;
+}
 legend {
   display: block;
   float: left;

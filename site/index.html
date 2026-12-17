@@ -5,18 +5,18 @@
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>IndiaOK — Remote data jobs for people in India</title>
+    <title>IndiaOK — Remote jobs for people in India</title>
     <link rel="alternate" type="application/rss+xml" title="IndiaOK jobs" href="/feed.xml" />
     <meta
       name="description"
-      content="Remote data jobs you can take from India, posted recently and still open. Find data engineering, analyst, data science, BI and ML jobs."
+      content="Find remote jobs open to applicants in India across software, data, design, marketing, sales and more. Check location requirements before you apply."
     />
     <link rel="canonical" href="https://indiaok.kishanr7.com/" />
     <meta property="og:url" content="https://indiaok.kishanr7.com/" />
-    <meta property="og:title" content="IndiaOK — Remote data jobs for people in India" />
+    <meta property="og:title" content="IndiaOK — Remote jobs for people in India" />
     <meta
       property="og:description"
-      content="Find remote data jobs open to people in India. See the employer’s exact wording before you apply."
+      content="Find remote jobs open to people in India. Check location requirements before you apply."
     />
     <link rel="icon" href="/src/mark.svg" />
     <script src="/theme.js"></script>
@@ -33,7 +33,7 @@
             fetchpriority="high" data-source="stand-in" data-subject="Sunrise in Munnar, Kerala" />
         </picture>
         <div class="wrap">
-          <h1 id="headline">Remote data jobs<br /> open to applicants <em>in India</em></h1>
+          <h1 id="headline">Remote jobs<br /> open to applicants <em>in India</em></h1>
           <p class="stats" id="stats">Checking the latest listings…</p>
           <div class="search">
             <span data-icon="search"></span>
@@ -73,19 +73,32 @@
                 <span data-icon="close"></span>
               </button>
             </div>
-            <fieldset>
+            <fieldset id="roles">
               <legend>Role</legend>
-              <label
-                ><input type="checkbox" name="role" value="engineering" />Data engineer<small></small
-              ></label>
-              <label
-                ><input type="checkbox" name="role" value="analyst" />Data analyst<small></small
-              ></label>
-              <label
-                ><input type="checkbox" name="role" value="science" />Data scientist<small></small
-              ></label>
-              <label><input type="checkbox" name="role" value="bi" />BI developer<small></small></label>
-              <label><input type="checkbox" name="role" value="ml" />ML / AI engineer<small></small></label>
+              <button type="button" class="text" id="role-toggle" aria-expanded="false" aria-controls="role-options" hidden>
+                <span></span><span data-icon="down"></span>
+              </button>
+              <div id="role-options">
+                <label><input type="checkbox" name="role" value="bi" />BI developer<small></small></label>
+                <label><input type="checkbox" name="role" value="support" />Customer support<small></small></label>
+                <label><input type="checkbox" name="role" value="analyst" />Data analyst<small></small></label>
+                <label><input type="checkbox" name="role" value="engineering" />Data engineer<small></small></label>
+                <label><input type="checkbox" name="role" value="science" />Data scientist<small></small></label>
+                <label><input type="checkbox" name="role" value="design" />Design<small></small></label>
+                <label><input type="checkbox" name="role" value="education" />Education<small></small></label>
+                <label><input type="checkbox" name="role" value="finance" />Finance<small></small></label>
+                <label><input type="checkbox" name="role" value="healthcare" />Healthcare<small></small></label>
+                <label><input type="checkbox" name="role" value="people" />HR &amp; recruiting<small></small></label>
+                <label><input type="checkbox" name="role" value="legal" />Legal<small></small></label>
+                <label><input type="checkbox" name="role" value="marketing" />Marketing<small></small></label>
+                <label><input type="checkbox" name="role" value="ml" />ML / AI engineer<small></small></label>
+                <label><input type="checkbox" name="role" value="operations" />Operations<small></small></label>
+                <label><input type="checkbox" name="role" value="product" />Product<small></small></label>
+                <label><input type="checkbox" name="role" value="sales" />Sales<small></small></label>
+                <label><input type="checkbox" name="role" value="software" />Software, IT &amp; security<small></small></label>
+                <label><input type="checkbox" name="role" value="writing" />Writing &amp; translation<small></small></label>
+                <label><input type="checkbox" name="role" value="other" />Other<small></small></label>
+              </div>
             </fieldset>
             <fieldset>
               <legend>Posted within</legend>

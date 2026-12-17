@@ -58,15 +58,16 @@ def snapshot(
     params = {"stamp": now.isoformat(), "cutoff": since.isoformat()}
     current = """FROM jobs j JOIN board_state b USING(source,slug)
              WHERE j.is_open AND b.active AND j.last_seen_at=b.success"""
-    for src, is_data, status, n in db.execute(
-        "SELECT source,is_data,eligibility,COUNT(*) "
+    for src, is_listing, is_data, status, n in db.execute(
+        "SELECT source,is_listing,is_data,eligibility,COUNT(*) "
         + current
-        + " GROUP BY source,is_data,eligibility"
+        + " GROUP BY source,is_listing,is_data,eligibility"
     ):
         for counter in (counts, sources[src]):
             counter["jobs_found"] += n
             if is_data:
                 counter["data_jobs"] += n
+            if is_listing:
                 counter[status] += n
     rows = [
         r
@@ -74,7 +75,7 @@ def snapshot(
             "SELECT j.* "
             + current
             + """
-        AND is_data AND first_seen_at BETWEEN :cutoff AND :stamp
+        AND is_listing AND first_seen_at BETWEEN :cutoff AND :stamp
         AND (posted_at IS NULL OR posted_at BETWEEN :cutoff AND :stamp)
         AND (deadline IS NULL OR deadline>:stamp)
         ORDER BY COALESCE(posted_at,first_seen_at) DESC,company,id,source,slug""",
@@ -100,7 +101,9 @@ def snapshot(
             if duplicate:
                 counter["duplicates"] += 1
                 continue
-            counter["recent_data_jobs"] += 1
+            counter["recent_jobs"] += 1
+            if r["is_data"]:
+                counter["recent_data_jobs"] += 1
             counter["recent_" + r["eligibility"]] += 1
             if r["eligibility"] in ("india_ok", "region_ok"):
                 counter["jobs_shown"] += 1

@@ -3,7 +3,9 @@ import { filterJobs, posted, type Job } from "./jobs"
 const xml = (text: string) => text.replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
   .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
 
-const restricted = (name = "") => ["himalayas", "remotive"].includes(name.trim().toLowerCase())
+const restricted = (name = "") =>
+  ["himalayas", "remotive", "jobiba", "jobiba.com", "remotefirstjobs", "remote first jobs"]
+    .includes(name.trim().toLowerCase())
 
 export function rss(jobs: Job[], now: number) {
   // Only syndicate employer listings and partners that permit linked RSS items.
@@ -19,6 +21,6 @@ export function rss(jobs: Job[], now: number) {
     })
   return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>' +
     '<title>IndiaOK</title><link>https://indiaok.kishanr7.com/</link>' +
-    '<description>Remote data jobs open to applicants in India</description>' +
+    '<description>Remote jobs open to applicants in India</description>' +
     items.join("\n") + '</channel></rss>\n'
 }

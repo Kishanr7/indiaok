@@ -1,6 +1,7 @@
 """Public feeds. Preserve attribution URLs, including country and pay metadata."""
 
 import os
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -9,13 +10,25 @@ from urllib.parse import quote_plus, urlsplit
 from ..models import Company, Job, timestamp
 from .common import plain, salary
 
-HOURS = {"himalayas": 6, "jobicy": 1, "remoteok": 6, "remotive": 6}
-URLS = {
-    "jobicy": "https://jobicy.com/api/jobs?geo=apac,anywhere&industry=data-science&count=100",
-    "remoteok": "https://remoteok.com/api",
-    "remotive": "https://remotive.com/api/remote-jobs?category=data",
+HOURS = {
+    "himalayas": 6,
+    "jobicy": 1,
+    "jobiba": 1,
+    "remotefirstjobs": 1,
+    "remoteok": 6,
+    "remotive": 6,
 }
-SEARCH = "https://himalayas.app/jobs/api/search?q={}&country=IN&sort=recent&page={}"
+JOBIBA_FEED = "https://jobiba.com/feeds/search/country-in/mode-remote/days-30/feed"
+URLS = {
+    "jobicy": "https://jobicy.com/api/jobs?geo=apac,anywhere&count=100",
+    "jobiba": JOBIBA_FEED + ".json",
+    "remotefirstjobs": "https://remotefirstjobs.com/api/search-jobs",
+    "remoteok": "https://remoteok.com/api",
+    "remotive": "https://remotive.com/api/remote-jobs",
+}
+SEARCH = "https://himalayas.app/jobs/api/search?country=IN&sort=recent&page={}"
+HOSTS = {urlsplit(url).hostname for url in (*URLS.values(), SEARCH)}
+# Keep deeper coverage of the original professions alongside the unfiltered pages.
 TERMS = (
     "data engineer",
     "data scientist",
@@ -104,7 +117,54 @@ def remotive(row: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-PARSERS = {"himalayas": himalayas, "jobicy": jobicy, "remoteok": remoteok, "remotive": remotive}
+def jobiba(row: dict[str, Any]) -> dict[str, Any]:
+    if row["apply_url"] != row["url"]:
+        raise ValueError("Unexpected Jobiba application destination")
+    return dict(
+        id=str(row["id"]),
+        company=row["company"],
+        title=row["title"],
+        location=row.get("location") or "",
+        description=plain(row["description"]),
+        apply_url=row["apply_url"],
+        posted_at=timestamp(row.get("date_posted")),
+        deadline=timestamp(row.get("expiry_date")),
+        employment=(row.get("employment_type") or "").replace("_", " ").lower(),
+        salary=salary(
+            row.get("salary_min"),
+            row.get("salary_max"),
+            row.get("salary_currency") or "",
+            (row.get("salary_period") or "").lower(),
+        ),
+    )
+
+
+def remotefirstjobs(row: dict[str, Any]) -> dict[str, Any]:
+    places = row["locations"]
+    if not isinstance(places, list) or not all(isinstance(s, str) for s in places):
+        raise ValueError("Invalid Remote First Jobs locations")
+    # Empty strings occur in the feed. Missing geography never implies worldwide.
+    places = [s for s in places if s.strip()]
+    return dict(
+        id=str(row["id"]),
+        company=row["company_name"],
+        title=row["title"],
+        location=places[0] if places else "",
+        other_locations=tuple(places[1:]),
+        description=plain(row["description"]),
+        apply_url=row["url"],
+        posted_at=timestamp(row["published_at"]),
+    )
+
+
+PARSERS = {
+    "himalayas": himalayas,
+    "jobicy": jobicy,
+    "jobiba": jobiba,
+    "remotefirstjobs": remotefirstjobs,
+    "remoteok": remoteok,
+    "remotive": remotive,
+}
 
 
 def parse(board: Company, data: dict[str, Any] | list[dict[str, Any]]) -> list[Job]:
@@ -119,10 +179,12 @@ def parse(board: Company, data: dict[str, Any] | list[dict[str, Any]]) -> list[J
         raise ValueError("Invalid job list")
     jobs = []
     for row in rows:
+        if ats == "jobiba" and row.get("remote_type") != "REMOTE":
+            continue
         fields = PARSERS[ats](row)
         fields.setdefault("workplace", "remote")
-        host = urlsplit(fields["apply_url"]).hostname
-        if host != urlsplit(URLS.get(ats, SEARCH)).hostname:
+        destination = urlsplit(fields["apply_url"])
+        if destination.netloc != urlsplit(URLS.get(ats, SEARCH)).netloc:
             raise ValueError("Unexpected application host")
         hq = row.get("companyHQ") or row.get("company_hq") or row.get("companyCountry") or ""
         jobs.append(Job(source=ats, via=board.name, hq=hq, **fields))
@@ -133,9 +195,11 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
     jobs: dict[str, Job] = {}
     if board.ats == "himalayas":
         pages = 5 if os.getenv("HIMALAYAS_API_KEY") else 1
-        for term in TERMS:
-            for page in range(1, pages + 1):
-                data = get(SEARCH.format(quote_plus(term), page))
+        for term in ("", *TERMS):
+            depth = pages if term else pages * 7
+            for page in range(1, depth + 1):
+                query = "&q=" + quote_plus(term) if term else ""
+                data = get(SEARCH.format(page) + query)
                 batch = parse(board, data)
                 for job, row in zip(batch, data["jobs"], strict=True):
                     updated = seconds(row.get("pubDate"))
@@ -143,6 +207,17 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
                         continue
                     jobs[job.id] = job
                 if not batch or data.get("offset", 0) + len(batch) >= data.get("totalCount", 0):
+                    break
+    elif board.ats == "remotefirstjobs":
+        # Full-text search only narrows the window. It does not establish eligibility.
+        for query in ("India", "worldwide"):
+            for page in range(5):
+                data = get(f"{URLS[board.ats]}?query={query}&page={page}")
+                batch = parse(board, data)
+                if data["page"] != page or data["jobs_count"] != len(batch):
+                    raise ValueError("Incomplete Remote First Jobs page")
+                jobs.update((job.id, job) for job in batch)
+                if len(batch) < 100:
                     break
     else:
         base = URLS[board.ats]
@@ -153,11 +228,19 @@ def fetch(board: Company, get: Callable[[str], Any]) -> list[Job]:
             data = get(url)
             for job in parse(board, data):
                 jobs[job.id] = job
+            if board.ats == "jobiba":
+                if data["count"] != len(data["jobs"]):
+                    raise ValueError("Incomplete Jobiba page")
+                if not (url := data["next_url"]):
+                    break
+                if not re.fullmatch(re.escape(JOBIBA_FEED) + r"/after-\d+-[a-f0-9]+\.json", url):
+                    raise ValueError("Unexpected Jobiba cursor")
+                continue
             if board.ats != "jobicy" or not data.get("hasMore"):
                 break
             if not data.get("nextCursor"):
                 raise ValueError("Missing Jobicy cursor")
             url = base + "&cursor=" + quote_plus(data["nextCursor"])
         else:
-            raise ValueError("Repeated Jobicy cursor")
+            raise ValueError(f"Repeated {board.name} cursor")
     return list(jobs.values())

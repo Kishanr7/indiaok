@@ -19,7 +19,6 @@ import yaml
 from defusedxml.ElementTree import fromstring
 
 from ..models import Company, Job
-from ..titles import Titles
 from . import (
     aggregators,
     ashby,
@@ -119,9 +118,7 @@ def _download(url: str, accept: str) -> bytes:
         request.add_unredirected_header("X-SmartToken", token)
     if request.host == "himalayas.app" and (key := os.getenv("HIMALAYAS_API_KEY")):
         request.add_unredirected_header("Authorization", "Bearer " + key)
-    attempts = (
-        1 if request.host in {"remotive.com", "remoteok.com", "jobicy.com", "himalayas.app"} else 3
-    )
+    attempts = 1 if request.host in aggregators.HOSTS else 3
     for attempt in range(attempts):
         check_budget()
         delay = 2**attempt
@@ -159,14 +156,6 @@ def get_xml(url: str) -> Element:
 def fetch(board: Company) -> list[Job]:
     if board.ats in aggregators.HOURS:
         return aggregators.fetch(board, get_json)
-    if board.ats == "greenhouse":
-        return greenhouse.fetch(board, get_json, Titles())
-    if board.ats == "workable":
-        data = get_json(workable.URL.split("?")[0].format(board.slug))
-        titles = Titles()
-        if any(titles.candidate(r["title"]) for r in data["jobs"]):
-            data = get_json(workable.URL.format(board.slug))
-        return workable.parse(board, data)
     if board.ats == "rippling":
         return rippling.fetch(board, get_json)
     if board.ats == "manatal":

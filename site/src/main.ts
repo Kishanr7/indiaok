@@ -83,9 +83,13 @@ function card(j: Job, now: number) {
       <span>${match.shared.length} shared · ${match.shared.length + match.other.length} listed · ${matcher.skillCount} on résumé</span>
     </p>`
   const expanded = expandedIds.has(j.id)
-  const source = esc(j.via || sourceLabels[j.source] || j.source)
+  const via = j.source === "jobiba" ? "Jobiba.com"
+    : j.source === "remotefirstjobs" ? "Remote First Jobs" : j.via
+  const source = esc(via || sourceLabels[j.source] || j.source)
   const creditURL = j.source === "himalayas" ? "https://himalayas.app/" : j.apply_url
-  const credit = j.via ? `<span class="credit">via <a href="${esc(creditURL)}">${source}</a></span>` : ""
+  const credit = j.source === "jobiba"
+    ? `<span class="credit"><a href="${esc(creditURL)}">Source: Jobiba.com</a></span>`
+    : via ? `<span class="credit">via <a href="${esc(creditURL)}">${source}</a></span>` : ""
   const quoted = `<q>${esc(j.evidence)}</q>`
   const evidence = unclear
     ? j.location
@@ -108,7 +112,7 @@ function card(j: Job, now: number) {
   const label = esc(j.title + " at " + j.company)
   const mark = `<button class="text mark" data-action="applied" aria-pressed="${applied}" title="${applied ? "Undo applied" : "Mark as applied"}">${appliedLabel(applied)}</button>`
   const edit = `<button class="secondary" data-action="tailor">${icon("file")}Tailor résumé</button>`
-  const apply = `<a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on ${j.via ? source : "company site"} ${icon("open")}</a>`
+  const apply = `<a class="primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply on ${via ? source : "company site"} ${icon("open")}</a>`
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
       <h3>${esc(j.title)}</h3>

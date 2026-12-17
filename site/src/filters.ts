@@ -6,6 +6,8 @@ const sheet = $<HTMLDialogElement>("#sheet")
 const query = $<HTMLInputElement>("[name=q]")
 const sort = $<HTMLSelectElement>("[name=sort]")
 const choices = Array.from(form.querySelectorAll<HTMLInputElement>("input"))
+const roles = choices.filter(input => input.name === "role")
+const roleToggle = $("#role-toggle")
 const params = new URLSearchParams(location.search)
 
 export function initFilters(render: () => void) {
@@ -49,6 +51,11 @@ export function initFilters(render: () => void) {
     if (!sheet.open) query.focus()
   }
   $("#clear").onclick = clear
+  let allRoles = false
+  roleToggle.onclick = () => {
+    allRoles = !allRoles
+    render()
+  }
   form.oninput = () => sync()
   query.oninput = () => sync()
   sort.onchange = () => sync(false)
@@ -88,6 +95,21 @@ export function initFilters(render: () => void) {
     const withoutRole = new URLSearchParams(params)
     withoutRole.delete("role")
     const pool = filterJobs(jobs, withoutRole, flags, now)
+    const counts = new Map<string, number>()
+    for (const job of pool) {
+      for (const role of job.roles) counts.set(role, (counts.get(role) || 0) + 1)
+    }
+    // Keep the labels in alphabetical order, even as the busiest categories change.
+    const total = (input: HTMLInputElement) => counts.get(input.value) || 0
+    const top = [...roles].sort((a, b) => total(b) - total(a)).slice(0, 6)
+    for (const input of roles) {
+      const label = input.parentElement!
+      label.querySelector("small")!.textContent = String(total(input))
+      label.hidden = !allRoles && !input.checked && !top.includes(input)
+    }
+    roleToggle.hidden = false
+    roleToggle.setAttribute("aria-expanded", String(allRoles))
+    roleToggle.querySelector("span")!.textContent = allRoles ? "Show fewer" : `Show all ${roles.length}`
     const allEmployers = new URLSearchParams(params)
     allEmployers.delete("international")
     const abroad = filterJobs(jobs, allEmployers, flags, now).filter(international).length
@@ -101,11 +123,6 @@ export function initFilters(render: () => void) {
     for (const input of choices) {
       const label = input.parentElement!
       if (input.name === "international") label.querySelector("small")!.textContent = String(abroad)
-      if (input.name === "role") {
-        label.querySelector("small")!.textContent = String(
-          pool.filter((j) => j.roles.includes(input.value)).length,
-        )
-      }
       if (input.checked && params.getAll(input.name).includes(input.value)) {
         const text = Array.from(label.childNodes)
           .filter((n) => n.nodeType === Node.TEXT_NODE)

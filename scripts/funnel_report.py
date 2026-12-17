@@ -31,7 +31,14 @@ def report(db: sqlite3.Connection) -> None:
         # Pre-migration baseline. A temporary view leaves the original DB intact.
         db.execute("""CREATE TEMP VIEW board_state AS SELECT DISTINCT source,slug,
             last_seen_at success, 1 active FROM jobs WHERE last_seen_at=(SELECT max(last_seen_at) FROM jobs)""")
-        db.execute("CREATE TEMP VIEW jobs AS SELECT *, '' via FROM main.jobs")
+    columns = {row[1] for row in db.execute("PRAGMA table_info(jobs)")}
+    extra = []
+    if "via" not in columns:
+        extra.append("'' AS via")
+    if "is_listing" not in columns:
+        extra.append("is_data AS is_listing")
+    if extra:
+        db.execute("CREATE TEMP VIEW jobs AS SELECT *, " + ", ".join(extra) + " FROM main.jobs")
     stamp = db.execute("SELECT MAX(success) FROM board_state").fetchone()[0]
     if not stamp:
         print("No successful refresh yet")
@@ -41,6 +48,7 @@ def report(db: sqlite3.Connection) -> None:
         "jobs_found",
         "data_jobs",
         "duplicates",
+        "recent_jobs",
         "recent_data_jobs",
         *("recent_" + k for k in LABELS),
         "jobs_shown",

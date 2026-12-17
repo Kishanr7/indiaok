@@ -12,7 +12,7 @@ import pytest
 from indiaok.models import Company, Job
 from indiaok.run import run
 from indiaok.schedule import maintain
-from indiaok.sources import Host, aggregators, breezy, lever, rippling, smartrecruiters
+from indiaok.sources import Host, aggregators, breezy, lever
 from indiaok.store import SCHEMA, export, ingest, initialize
 from indiaok.titles import Titles
 
@@ -71,7 +71,7 @@ def test_jobicy_cursors_are_part_of_one_pass() -> None:
     get = MagicMock(side_effect=[dict(page, hasMore=True, nextCursor="safe+cursor"), page])
     (job,) = aggregators.fetch(PARTNER, get)
     assert job.via == "Jobicy"
-    assert "geo=apac,anywhere&industry=data-science" in get.call_args.args[0]
+    assert "geo=apac,anywhere&count=100" in get.call_args.args[0]
     assert get.call_args.args[0].endswith("cursor=safe%2Bcursor")
     broken = MagicMock(return_value=dict(page, hasMore=True, nextCursor="repeat"))
     with pytest.raises(ValueError, match="Repeated"):
@@ -89,10 +89,13 @@ def test_himalayas_search_key_controls_depth_not_public_links(
     monkeypatch.setattr(aggregators, "TERMS", ("data engineer",))
     monkeypatch.delenv("HIMALAYAS_API_KEY", raising=False)
     (job,) = aggregators.fetch(board, get)
-    assert get.call_count == 1 and "country=IN" in get.call_args.args[0]
+    assert get.call_count == 8
+    assert "country=IN" in get.call_args_list[0].args[0]
+    assert "&q=" not in get.call_args_list[0].args[0]
+    assert "&q=data+engineer" in get.call_args.args[0]
     get.reset_mock()
     monkeypatch.setenv("HIMALAYAS_API_KEY", "SECRET-MARKER")
-    assert aggregators.fetch(board, get) == [job] and get.call_count == 5
+    assert aggregators.fetch(board, get) == [job] and get.call_count == 40
     assert "SECRET-MARKER" not in str(get.call_args_list) + str(job)
     data["jobs"][0]["pubDate"] = 1
     assert not aggregators.fetch(board, get)
@@ -162,29 +165,7 @@ def test_unknown_date_repost_requires_matching_text(tmp_path: Path) -> None:
         assert json.loads((tmp_path / "older.json").read_text())[0]["source"] == "ashby"
 
 
-def test_list_only_requests_for_non_data_and_lever_currency() -> None:
-    get = MagicMock(
-        return_value=[
-            dict(
-                name="Cook",
-                uuid="a",
-                url="https://example.org/a",
-                workLocation=dict(label="Remote India"),
-            )
-        ]
-    )
-    (job,) = rippling.fetch(Company("Example", "rippling", "example"), get)
-    assert job.title == "Cook" and get.call_count == 1
-    get = MagicMock(
-        return_value={
-            "content": [
-                dict(name="Cook", id="a", location=dict(remote=True, fullLocation="India"))
-            ],
-            "totalFound": 1,
-        }
-    )
-    (job,) = smartrecruiters.fetch(Company("Example", "smartrecruiters", "example"), get)
-    assert job.title == "Cook" and get.call_count == 1
+def test_lever_currency() -> None:
     record = dict(
         text="ML Engineer",
         id="1",

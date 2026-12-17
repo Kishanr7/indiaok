@@ -91,13 +91,109 @@ SKILLS = [
     "Looker Studio",
     "Web scraping",
     "Jira",
+    "JavaScript",
+    "TypeScript",
+    "HTML",
+    "CSS",
+    "React",
+    "Angular",
+    "Vue.js",
+    "Node.js",
+    "Next.js",
+    "C++",
+    "C#",
+    ".NET",
+    "ASP.NET",
+    "Rust",
+    "Kotlin",
+    "PHP",
+    "Django",
+    "Spring Boot",
+    "GraphQL",
+    "Test automation",
+    "Cybersecurity",
+    "Penetration testing",
+    "Product management",
+    "Product strategy",
+    "User research",
+    "Usability testing",
+    "Scrum",
+    "Figma",
+    "Photoshop",
+    "Adobe Illustrator",
+    "Canva",
+    "Wireframing",
+    "Prototyping",
+    "Graphic design",
+    "UX design",
+    "SEO",
+    "Google Ads",
+    "Meta Ads",
+    "Email marketing",
+    "Content marketing",
+    "Social media marketing",
+    "Lead generation",
+    "Cold calling",
+    "Account management",
+    "Salesforce",
+    "HubSpot",
+    "CRM",
+    "Customer support",
+    "Customer service",
+    "Customer success",
+    "Zendesk",
+    "Intercom",
+    "Project management",
+    "Vendor management",
+    "Supply chain management",
+    "Procurement",
+    "Logistics",
+    "Talent acquisition",
+    "Recruitment",
+    "Employee relations",
+    "Payroll",
+    "Workday",
+    "Accounting",
+    "Bookkeeping",
+    "QuickBooks",
+    "Financial analysis",
+    "Financial modeling",
+    "Budgeting",
+    "Legal research",
+    "Contract drafting",
+    "Contract review",
+    "GDPR",
+    "Instructional design",
+    "Curriculum development",
+    "Lesson planning",
+    "Tutoring",
+    "Patient care",
+    "Medical coding",
+    "Clinical research",
+    "Clinical trials",
+    "Copywriting",
+    "Technical writing",
+    "Content writing",
+    "Proofreading",
+    "Translation",
+    "Localization",
 ]
 LABELS = {skill.lower(): skill for skill in SKILLS}
-PATTERN = re.compile(r"\b(?:" + "|".join(map(re.escape, SKILLS)) + r")\b", re.I)
+# Look around the whole label so .NET, C++ and C# also match at word edges.
+PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, SKILLS)) + r")(?!\w)", re.I)
 
 
 def extract(text: str, roles: list[str] | None = None) -> list[str]:
-    found = {LABELS[m.lower()] for m in PATTERN.findall(text) if m.lower() != "go" or m == "Go"}
+    found = set()
+    for match in PATTERN.finditer(text):
+        word = match.group()
+        skill = LABELS[word.lower()]
+        # Ordinary verbs and benefits language shouldn't become résumé keywords.
+        if skill == "Go" and (word != "Go" or text.startswith(("-to-", "-To-"), match.end())):
+            continue
+        if skill in {"React", "REST", "Excel", "Workday"} and word.islower():
+            continue
+        found.add(skill)
     priority = []
     if roles and ("bi" in roles or "analyst" in roles):
         priority = ["SQL", "Power BI", "Tableau", "Excel", "Looker", "DAX"]
