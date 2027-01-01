@@ -10,8 +10,10 @@ from datetime import UTC, datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError
 
 from .funnel import identity
+from .publication import FEEDS, check_feeds
 from .sources import LIVE_DATA, get_json
 from .sources.aggregators import HOURS
 from .titles import is_listing
@@ -95,32 +97,57 @@ def remember(db: sqlite3.Connection) -> None:
         ) WHERE via<>''""")
 
 
+class RecoveryError(Exception):
+    """A partial refresh must never replace the last usable public snapshot."""
+
+
 def previous_cards(db: sqlite3.Connection, skipped: set[str]) -> dict[str, Card]:
     """Reuse only unchanged cards from the last publication during a feed's cooldown."""
     if not skipped:
         return {}
+    active: dict[str, datetime] = {}
+    unknown: set[str] = set()
+    for source, enabled, attempted, success in db.execute(
+        "SELECT source,active,attempted,success FROM board_state"
+    ):
+        if source in skipped:
+            if enabled and success:
+                active[source] = datetime.fromisoformat(success)
+            elif not attempted and not success:
+                unknown.add(source)
+    if not active and not unknown:
+        return {}
+    # Cache eviction can look like a new installation. Never import unsigned cards
+    # or replace a populated portal with zero jobs while waiting for its first poll.
+    name = "meta"
+    feeds = {}
+    try:
+        meta = get_json(f"{LIVE_DATA}/meta.json")
+        for name in FEEDS:
+            feeds[name] = get_json(f"{LIVE_DATA}/{name}.json")
+        check_feeds(meta, feeds)
+    except (OSError, ValueError, HTTPException) as exc:
+        if name == "meta" and not active and isinstance(exc, HTTPError) and exc.code == 404:
+            return {}  # First publication.
+        raise RecoveryError(
+            f"Previous snapshot unavailable or invalid ({type(exc).__name__})"
+        ) from None
     expected = {
         r[0] for r in db.execute("SELECT card_hash FROM sightings WHERE card_hash IS NOT NULL")
     }
-    if not expected:
-        return {}
+    published = datetime.fromisoformat(meta["last_run"])
     saved: dict[str, Card] = {}
-    for name in ("jobs", "unclear", "older"):
-        try:
-            rows = get_json(f"{LIVE_DATA}/{name}.json")
-            if not isinstance(rows, list):
-                raise ValueError("Invalid public snapshot")
-        except (OSError, ValueError, HTTPException) as exc:
-            print(f"Previous {name} unavailable ({type(exc).__name__}), skipping those cards")
-            continue
+    for rows in feeds.values():
         for card in rows:
-            if (
-                not isinstance(card, dict)
-                or not isinstance(card.get("source"), str)
-                or card["source"] not in skipped
-            ):
+            source = card["source"]
+            if source in unknown:
+                raise RecoveryError("Missing portal history. Waiting for the next permitted poll.")
+            if source not in active:
                 continue
             if signature(card) not in expected:
+                # A newer successful poll may have legitimately changed a listing.
+                if active[source] <= published:
+                    raise RecoveryError("Published portal fingerprints disagree with history.")
                 continue
             saved[card["id"]] = card
     return saved

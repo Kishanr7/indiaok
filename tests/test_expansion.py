@@ -249,6 +249,13 @@ def test_directory_ignores_untrusted_urls_and_non_employers() -> None:
             assert "content=true" not in get.call_args.args[0]
 
 
+@pytest.mark.parametrize("details", ["hybrid", "remote-location"])
+def test_breezy_discovery_handles_string_locations(details: str) -> None:
+    place = {"name": "India", "is_remote": True, "remote_details": details}
+    with patch("indiaok.discovery.get_json", return_value=[{"location": place}]):
+        assert hit(Company("Example", "breezy", "example")) == (details == "remote-location")
+
+
 def test_greenhouse_fetches_all_descriptions_in_one_request() -> None:
     row = json.loads(Path("tests/fixtures/greenhouse.json").read_text())["jobs"][0]
     editor = dict(row, title="Editor", id=2, content="<p>Edit articles.</p>", first_published=None)

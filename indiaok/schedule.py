@@ -68,6 +68,11 @@ def due_boards(
                 db.execute(
                     "UPDATE board_state SET attempted=? WHERE source=? AND slug=?", (stamp, *key)
                 )
+            elif (
+                not active and attempt and now - datetime.fromisoformat(attempt) < timedelta(days=1)
+            ):
+                # For employers, only a 404/410 from the board endpoint sets attempted.
+                continue
             elif not is_curated and not (hit and hit >= (now - timedelta(days=30)).isoformat()):
                 if bucket(b) != int(now.timestamp() // 1800) % 8 and (
                     not success or now - datetime.fromisoformat(success) < timedelta(hours=5)

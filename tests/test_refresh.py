@@ -6,13 +6,14 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
 import pytest
 
 from indiaok.models import Company, Job
 from indiaok.run import run
 from indiaok.schedule import maintain
-from indiaok.sources import Host, aggregators, breezy, lever
+from indiaok.sources import Host, aggregators, ashby, breezy, lever
 from indiaok.store import SCHEMA, export, ingest, initialize
 from indiaok.titles import Titles
 
@@ -64,6 +65,62 @@ def test_failed_attempt_still_throttled(tmp_path: Path) -> None:
         skipped = run(path, tmp_path)
     assert first["sources"]["jobicy"]["failures"] == 1
     assert skipped["companies_checked"] == 0 and fetch.call_count == 1
+
+
+@pytest.mark.parametrize("code", [404, 410])
+def test_missing_board_stays_hidden_and_retries_after_one_day(tmp_path: Path, code: int) -> None:
+    missing = HTTPError(ashby.URL.format(BOARD.slug), code, "Gone", {}, None)
+    job = Job("1", "Demo", "Writer", "Remote India", "", "https://example.org/1", None, "ashby")
+    db = tmp_path / "history.db"
+    with (
+        patch("indiaok.run.datetime") as clock,
+        patch("indiaok.run.companies", return_value=[BOARD]),
+        patch("indiaok.sources.fetch", side_effect=[[job], missing, [job]]) as fetch,
+    ):
+        clock.now.return_value = NOW - timedelta(hours=1)
+        assert run(db, tmp_path)["jobs_shown"] == 1
+        clock.now.return_value = NOW
+        failed = run(db, tmp_path)
+        assert failed["jobs_shown"] == 0 and failed["failures"][0]["error"] == f"HTTP {code}"
+        clock.now.return_value = NOW + timedelta(hours=23, minutes=59)
+        paused = run(db, tmp_path)
+        assert paused["companies_checked"] == paused["jobs_shown"] == 0
+        clock.now.return_value = NOW + timedelta(days=1)
+        assert run(db, tmp_path)["jobs_shown"] == 1
+        assert fetch.call_count == 3
+
+
+@pytest.mark.parametrize(("suffix", "code"), [("/job/1", 404), ("", 503), ("", 429)])
+def test_detail_errors_and_temporary_outages_do_not_pause_the_board(
+    tmp_path: Path, suffix: str, code: int
+) -> None:
+    error = HTTPError(ashby.URL.format(BOARD.slug) + suffix, code, "Error", {}, None)
+    with (
+        patch("indiaok.run.companies", return_value=[BOARD]),
+        patch("indiaok.sources.fetch", side_effect=[error, []]),
+    ):
+        db = tmp_path / "history.db"
+        assert run(db, tmp_path)["companies_verified"] == 0
+        assert run(db, tmp_path)["companies_verified"] == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (HTTPError("url", 403, "PrivateBody", {}, None), "HTTP 403"),
+        (ValueError("PrivateBody"), "Portal refresh failed (ValueError)"),
+    ],
+)
+def test_portal_diagnostics_do_not_leak_content(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], error: Exception, expected: str
+) -> None:
+    with (
+        patch("indiaok.run.companies", return_value=[PARTNER]),
+        patch("indiaok.sources.fetch", side_effect=error),
+    ):
+        meta = run(tmp_path / "history.db", tmp_path)
+    assert meta["failures"] == [{"company": PARTNER.name, "error": expected}]
+    assert "PrivateBody" not in capsys.readouterr().out + json.dumps(meta)
 
 
 def test_jobicy_cursors_are_part_of_one_pass() -> None:

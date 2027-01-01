@@ -8,6 +8,14 @@ from .common import plain
 URL = "https://{}.breezy.hr/json?verbose=true"
 
 
+def remote_details(place: dict[str, Any]) -> str | None:
+    """Breezy returns either a string or a choice object for each location."""
+    value = place.get("remote_details")
+    if isinstance(value, dict):
+        value = value.get("value")
+    return value if isinstance(value, str) else None
+
+
 def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
     if not isinstance(data, list):
         raise ValueError("Invalid Breezy feed")
@@ -22,10 +30,9 @@ def parse(company: Company, data: list[dict[str, Any]]) -> list[Job]:
         remote = [
             p
             for p in places
-            if p.get("is_remote") is True
-            and (p.get("remote_details") or {}).get("value") in {"remote", "remote-location"}
+            if p.get("is_remote") is True and remote_details(p) in {"remote", "remote-location"}
         ]
-        hybrid = any((p.get("remote_details") or {}).get("value") == "hybrid" for p in places)
+        hybrid = any(remote_details(p) == "hybrid" for p in places)
         labels = []
         for place in remote or places:
             name = (place.get("country") or {}).get("name") or place.get("name")

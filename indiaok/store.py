@@ -174,6 +174,8 @@ def export(
     attempts: dict[str, Counter[str]] | None = None,
     restored: dict[str, ci.Card] | None = None,
     identities: dict[tuple[str, str, str], bytes] | None = None,
+    *,
+    recovery_failed: bool = False,
 ) -> dict[str, Any]:
     db.row_factory = sqlite3.Row
     # An old non-data posting can be a real historical vacancy even when it
@@ -251,6 +253,8 @@ def export(
         "sources": {s: {k: c[k] for k in fields} for s, c in sorted(sources.items())},
         "eligibility": {k: counts[k] for k in ("india_ok", "region_ok", "unclear", "excluded")},
         "jobs_shown": len(public),
+        "older_shown": len(older),
+        "recovery_failed": recovery_failed,
         "new_today": sum(
             datetime.fromisoformat(j["posted_at"] or j["first_seen_at"]).astimezone(IST).date()
             == now.astimezone(IST).date()

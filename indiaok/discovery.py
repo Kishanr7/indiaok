@@ -194,7 +194,7 @@ def hit(board: Company) -> bool:
             for r in data
             if r.get("type") != "pool"
             for loc in (r.get("locations") or [r.get("location") or {}])
-            if (loc.get("remote_details") or {}).get("value") != "hybrid"
+            if breezy.remote_details(loc) != "hybrid"
         )
     if ats == "teamtailor":
         jobs = teamtailor.fetch(board, get_xml)

@@ -53,6 +53,28 @@ def test_breezy_only_includes_fully_remote_locations() -> None:
         breezy.parse(board, rows)
 
 
+@pytest.mark.parametrize(
+    ("details", "flag", "workplace", "status"),
+    [
+        ("remote-location", True, "remote", "india_ok"),
+        ("remote", True, "remote", "india_ok"),
+        ("hybrid", True, "hybrid", "excluded"),
+        ("remote-location", False, "onsite", "excluded"),
+        ("unknown", True, "onsite", "excluded"),
+    ],
+)
+def test_breezy_string_remote_details(
+    details: str, flag: bool, workplace: str, status: str
+) -> None:
+    rows = sample("breezy")
+    india = rows[0]["locations"][1]
+    india.update(remote_details=details, is_remote=flag)
+    rows[0]["locations"] = [india]
+    (job,) = breezy.parse(Company("Example", "breezy", "example"), rows)
+    assert job.workplace == workplace
+    assert classify(job)[0] == status
+
+
 def test_rippling_uses_one_detail_per_posting_and_skips_unlisted_jobs() -> None:
     board = Company("Example", "rippling", "example")
     data = sample("rippling")
