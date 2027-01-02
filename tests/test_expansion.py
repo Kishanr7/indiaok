@@ -188,6 +188,37 @@ def test_partner_rows(ats: Source, name: str, expected: str) -> None:
         assert job.id == "21" and job.description == "SQL & Tableau"
 
 
+def test_remote_ok_mixed_case_links_keep_attribution_and_original_url() -> None:
+    board = Company("Remote OK", "remoteok", "all")
+    data = json.loads(Path("tests/fixtures/remoteok.json").read_text())
+    url = "https://remoteOK.com/remote-jobs/Example-21?ref=RemoteOK"
+    data[1]["url"] = url
+    get = MagicMock(return_value=data)
+    (job,) = aggregators.fetch(board, get)
+    get.assert_called_once_with("https://remoteok.com/api")
+    assert job.apply_url == url and job.via == board.name
+    assert aggregators.HOURS[board.ats] == 6
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://remoteOK.com/job",
+        "https://remoteOK.com.example.org/job",
+        "https://example.org@remoteOK.com/job",
+        "https://remoteOK.com@example.org/job",
+        "https://remoteOK.com:8443/job",
+        "https://remoteO\N{KELVIN SIGN}.com/job",
+    ],
+)
+def test_remote_ok_rejects_other_authorities(url: str) -> None:
+    board = Company("Remote OK", "remoteok", "all")
+    data = json.loads(Path("tests/fixtures/remoteok.json").read_text())
+    data[1]["url"] = url
+    with pytest.raises(ValueError):
+        aggregators.parse(board, data)
+
+
 def test_key_limited_to_himalayas_and_remotive_no_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HIMALAYAS_API_KEY", "test-only")
     with patch("indiaok.sources.urlopen") as request:
