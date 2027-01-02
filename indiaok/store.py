@@ -15,6 +15,9 @@ from .titles import Titles, is_listing
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
+# Only same-ATS renames with unchanged job IDs. Preserve saved links and first sightings.
+PREVIOUS_SLUGS = {("workable", "robustagroup"): "robusta"}
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     source TEXT, slug TEXT, id TEXT, company TEXT, title TEXT,
@@ -104,6 +107,12 @@ def ingest(
     # One company per transaction. An error rolls back both closures and updates.
     with db:
         db.execute(STATE)
+        if previous := PREVIOUS_SLUGS.get((board.ats, board.slug)):
+            # Keep the new endpoint independent of the old board's 404 cooldown.
+            db.execute(
+                "UPDATE OR IGNORE jobs SET slug=? WHERE source=? AND slug=?",
+                (board.slug, board.ats, previous),
+            )
         db.execute(
             "UPDATE jobs SET is_open=0 WHERE source=? AND slug=? AND is_open=1",
             (board.ats, board.slug),
@@ -208,7 +217,8 @@ def export(
                 "deadline",
             )
         }
-        job["id"] = f"{row['source']}:{row['slug']}:{row['id']}"
+        slug = PREVIOUS_SLUGS.get((row["source"], row["slug"]), row["slug"])
+        job["id"] = f"{row['source']}:{slug}:{row['id']}"
         job["history"] = hiring_history(db, row, stamp, private_history=restored is not None)
         description = row["description"] or ""
         if restored and job["id"] in restored:

@@ -62,7 +62,6 @@
 - {name: MariaDB, ats: greenhouse, slug: mariadbplc}
 - {name: Motive, ats: greenhouse, slug: gomotive}
 - {name: Nearform, ats: greenhouse, slug: nearform}
-- {name: Nuitée, ats: greenhouse, slug: nuitee}
 - {name: Oportun, ats: greenhouse, slug: oportun}
 - {name: Particle41, ats: greenhouse, slug: particle41llc}
 - {name: Smartsheet, ats: greenhouse, slug: smartsheet}
@@ -75,9 +74,11 @@
 - {name: Westernacher Consulting, ats: lever_eu, slug: westernacher}
 - {name: AHL, ats: ashby, slug: AHL-SaafAI}
 - {name: Bidgely, ats: ashby, slug: bidgely-inc}
+- {name: FirstPrinciples, ats: ashby, slug: FirstPrinciples}
 - {name: Juniper Square, ats: ashby, slug: junipersquare}
 - {name: LG Ad Solutions, ats: ashby, slug: lgads}
 - {name: Loopio, ats: ashby, slug: loopio}
+- {name: Nuitée, ats: ashby, slug: nuitee}
 - {name: Oscilar, ats: ashby, slug: oscilar}
 - {name: Outmarket, ats: ashby, slug: outmarket}
 - {name: Parker, ats: ashby, slug: parker}
@@ -89,7 +90,7 @@
 - {name: PriceLabs, ats: workable, slug: pricelabs, hq: United States}
 - {name: ProArch, ats: workable, slug: proarch-3}
 - {name: Quantify Specialty Care, ats: workable, slug: quantify-specialty-care}
-- {name: Robusta, ats: workable, slug: robusta}
+- {name: Robusta, ats: workable, slug: robustagroup}
 - {name: Unison Group, ats: workable, slug: unisongroup}
 - {name: Two95 International, ats: workable, slug: two95-international-inc-3}
 - {name: CFRA, ats: pinpoint, slug: cfra}
