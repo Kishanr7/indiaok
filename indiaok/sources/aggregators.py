@@ -179,6 +179,7 @@ def parse(board: Company, data: dict[str, Any] | list[dict[str, Any]]) -> list[J
         rows = data["jobs"]
     if not isinstance(rows, list):
         raise ValueError("Invalid job list")
+    expected_host = urlsplit(URLS.get(ats, SEARCH)).netloc.lower()
     jobs = []
     for row in rows:
         if ats == "jobiba" and row.get("remote_type") != "REMOTE":
@@ -186,7 +187,13 @@ def parse(board: Company, data: dict[str, Any] | list[dict[str, Any]]) -> list[J
         fields = PARSERS[ats](row)
         fields.setdefault("workplace", "remote")
         destination = urlsplit(fields["apply_url"])
-        if destination.netloc != urlsplit(URLS.get(ats, SEARCH)).netloc:
+        # Remote OK uses remoteOK.com. Compare the whole ASCII authority so
+        # credentials, ports and lookalike domains still fail. Keep the original URL.
+        if (
+            destination.scheme != "https"
+            or not destination.netloc.isascii()
+            or destination.netloc.lower() != expected_host
+        ):
             raise ValueError("Unexpected application host")
         hq = row.get("companyHQ") or row.get("company_hq") or row.get("companyCountry") or ""
         jobs.append(Job(source=ats, via=board.name, hq=hq, **fields))

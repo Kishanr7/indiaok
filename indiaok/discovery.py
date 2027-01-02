@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS discovered (
 SAVE = """INSERT INTO discovered VALUES(?,?,?,?) ON CONFLICT(source,slug) DO UPDATE SET
     name=excluded.name, last_hit=excluded.last_hit WHERE excluded.last_hit>=discovered.last_hit"""
 
+# Match the ATS and slug together. Names can be shared by unrelated employers.
+RETIRED_BOARDS = {
+    ("greenhouse", "firstprinciples"),  # Now on Ashby
+    ("greenhouse", "nuitee"),  # Now on Ashby
+    ("greenhouse", "samainc"),  # No verified replacement
+    ("workable", "robusta"),  # Renamed to robustagroup
+}
+
 # Syndicators also have ATS accounts. Their reposts aren't employer listings.
 SYNDICATORS = {
     "jobgether",
@@ -77,7 +85,7 @@ def allowed(slug: str, name: str) -> bool:
 
 
 def directory(curated: list[Company], raw: bytes | None = None) -> Iterator[Company]:
-    seen = {(b.ats, b.slug.lower()) for b in curated}
+    seen = RETIRED_BOARDS | {(b.ats, b.slug.lower()) for b in curated}
     data = raw if raw is not None else _request(DIRECTORY, "text/csv")
     for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))):
         slug, ats = row["slug"].strip(), row["ats"]
@@ -102,7 +110,7 @@ def candidates(db: sqlite3.Connection, today: date) -> list[Company]:
     return [
         Company(*row)
         for row in db.execute("SELECT name,source,slug FROM discovered ORDER BY source,slug")
-        if allowed(row[2], row[0])
+        if (row[1], row[2].lower()) not in RETIRED_BOARDS and allowed(row[2], row[0])
     ]
 
 
