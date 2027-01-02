@@ -220,7 +220,17 @@ def _timed_fetch(board: Company, deadline: float) -> list[Job]:
     return fetch(board)
 
 
-def feeds(boards: list[Company]) -> Iterator[tuple[Company, list[Job], str | None]]:
+def missing_board(board: Company, error: Exception) -> bool:
+    """A missing individual posting or a paginated detail request is not a dead board."""
+    if not isinstance(error, HTTPError) or error.code not in {404, 410}:
+        return False
+    if board.ats in aggregators.HOURS or board.ats == "teamtailor":
+        return False
+    url = lever.EU_URL if board.ats == "lever_eu" else ADAPTERS[board.ats].URL
+    return error.url == url.format(board.slug)
+
+
+def feeds(boards: list[Company]) -> Iterator[tuple[Company, list[Job], Exception | None]]:
     deadline = time.monotonic() + 12 * 60
     # Avoid a long queue for one host blocking unrelated sources.
     groups: dict[str, list[Company]] = defaultdict(list)
@@ -238,6 +248,6 @@ def feeds(boards: list[Company]) -> Iterator[tuple[Company, list[Job], str | Non
             try:
                 jobs = future.result()
             except Exception as exc:
-                yield board, [], f"{type(exc).__name__}: {exc}"
+                yield board, [], exc
             else:
                 yield board, jobs, None

@@ -6,7 +6,9 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import pytest
 import yaml
@@ -14,10 +16,12 @@ import yaml
 from indiaok import ci
 from indiaok.discovery import directory
 from indiaok.models import Company, Job
+from indiaok.publication import FEEDS
 from indiaok.run import run
 from indiaok.sources.aggregators import HOURS
 from indiaok.store import export, ingest, initialize
 from indiaok.titles import Titles
+from scripts.check_deploy import publication_reason
 from scripts.funnel_report import report
 
 NOW = datetime(2026, 12, 17, tzinfo=UTC)
@@ -44,6 +48,13 @@ FEED_JOB = Job(
     "jobiba",
     via=PORTAL.name,
 )
+
+
+def snapshot(output: Path) -> dict[str, Any]:
+    return {
+        name: json.loads((output / f"{name}.json").read_text(encoding="utf-8"))
+        for name in (*FEEDS, "meta")
+    }
 
 
 def test_reservation_survives_interruption_and_cache_loss(tmp_path: Path) -> None:
@@ -90,6 +101,10 @@ def test_workflow_reserves_before_feeds_and_saves_only_projected_history() -> No
     assert "github.run_attempt == 1" in gates["cooldown"]
     assert "steps.cooldown.outcome" in gates["clocks"]
     assert "steps.clocks.outcome" in steps[save[0][0]]["if"]
+    decision = next(s for s in steps if s.get("id") == "pages")
+    assert "python scripts/check_deploy.py" in decision["run"]
+    assert "deploy=true" not in decision["run"]
+    assert "pull_request" not in decision["if"] and "refs/heads/main" in decision["if"]
     for i in (refresh, save[1][0]):
         assert "!= 'pull_request'" in steps[i]["if"]
 
@@ -117,10 +132,7 @@ def test_history_only_cache_round_trip(tmp_path: Path, capsys: pytest.CaptureFix
         )
         db.commit()
     assert "Remote US only" not in capsys.readouterr().out
-    live = {
-        name: json.loads((output / f"{name}.json").read_text("utf8"))
-        for name in ("jobs", "unclear", "older")
-    }
+    live = snapshot(output)
     original = next(j for j in live["jobs"] if j["via"])
     ci.project(raw, cache, output)
     with closing(sqlite3.connect(cache)) as db:
@@ -154,12 +166,14 @@ def test_history_only_cache_round_trip(tmp_path: Path, capsys: pytest.CaptureFix
     # An independently edited live card or a closed role must not return.
     next_cache = tmp_path / "next.db"
     ci.project(cache, next_cache, output)
+    original["title"] = "Altered"
     with (
         patch("indiaok.run.companies", return_value=[PORTAL]),
-        patch("indiaok.ci.get_json", return_value=[dict(original, title="Altered")]),
+        patch("indiaok.ci.get_json", side_effect=lambda url: live[Path(url).stem]),
         patch("indiaok.sources.fetch") as fetch,
     ):
-        assert run(next_cache, output, permitted_feeds=set())["jobs_shown"] == 0
+        altered = run(next_cache, output, permitted_feeds=set())
+        assert altered["jobs_shown"] == 0 and altered["recovery_failed"]
         fetch.assert_not_called()
     with (
         patch("indiaok.run.companies", return_value=[PORTAL]),
@@ -211,7 +225,7 @@ def test_cache_preserves_age_and_cannot_revive_closed_or_expired_jobs(tmp_path: 
         clock.now.return_value = NOW
         fetch.return_value = [stale, valid]
         assert run(raw, out, permitted_feeds={"jobiba"})["jobs_shown"] == 1
-        live = json.loads((out / "jobs.json").read_text(encoding="utf-8"))
+        live = snapshot(out)
         ci.project(raw, cache, out)
         clock.now.return_value = NOW + timedelta(hours=2)
         # The old listing loses its date, the newer one closes.
@@ -220,24 +234,65 @@ def test_cache_preserves_age_and_cannot_revive_closed_or_expired_jobs(tmp_path: 
         assert fetch.call_count == 2
         fresh = tmp_path / "fresh.db"
         ci.project(cache, fresh, out)
-        with patch("indiaok.ci.get_json", return_value=live):
-            assert run(fresh, out, permitted_feeds=set())["jobs_shown"] == 0
+        with patch("indiaok.ci.get_json", side_effect=lambda url: live[Path(url).stem]):
+            result = run(fresh, out, permitted_feeds=set())
+            assert result["jobs_shown"] == 0 and not result["recovery_failed"]
         assert fetch.call_count == 2
 
 
-def test_disrupted_live_read_recovers_without_a_new_portal_call(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fault", ["timeout", "malformed", "truncated", "missing_cache"])
+def test_recovery_blocks_partial_publication_and_respects_cooldown(
+    tmp_path: Path, fault: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     out = tmp_path / "data"
     paths = [tmp_path / f"w{n}.db" for n in range(3)]
     with (
-        patch("indiaok.run.companies", return_value=[PORTAL]),
-        patch("indiaok.sources.fetch", return_value=[FEED_JOB]) as fetch,
+        patch("indiaok.run.companies", return_value=[EMPLOYER, PORTAL]),
+        patch(
+            "indiaok.sources.fetch", side_effect=lambda b: [FEED_JOB if b == PORTAL else DIRECT]
+        ) as fetch,
     ):
         run(paths[0], out, permitted_feeds={"jobiba"})
-        saved = json.loads((out / "jobs.json").read_text(encoding="utf-8"))
+        live = snapshot(out)
         ci.project(paths[0], paths[1], out)
-        with patch("indiaok.ci.get_json", side_effect=TimeoutError):
-            assert run(paths[1], out, permitted_feeds=set())["jobs_shown"] == 0
-        ci.project(paths[1], paths[2], out)
-        with patch("indiaok.ci.get_json", side_effect=[saved, [], []]):
-            assert run(paths[2], out, permitted_feeds=set())["jobs_shown"] == 1
-        fetch.assert_called_once_with(PORTAL)
+        interrupted = paths[1] if fault != "missing_cache" else tmp_path / "cold.db"
+
+        def disrupted(url: str) -> object:
+            name = Path(url).stem
+            if fault == "timeout" and name == "older":
+                raise TimeoutError("PrivatePostingBody")
+            if fault == "malformed" and name == "jobs":
+                return [None, None]
+            if fault == "truncated" and name == "jobs":
+                return live["jobs"][:1]
+            return live[name]
+
+        with patch("indiaok.ci.get_json", side_effect=disrupted):
+            degraded = run(interrupted, out, permitted_feeds=set())
+        assert degraded["jobs_shown"] == 1 and degraded["recovery_failed"]
+        assert "PrivatePostingBody" not in capsys.readouterr().out
+        with patch("scripts.check_deploy.fetch") as compare:
+            for push in (True, False):
+                with pytest.raises(ValueError, match="Portal recovery incomplete"):
+                    publication_reason(out, datetime.now(UTC), push=push)
+            compare.assert_not_called()
+        # Only a lost cache needs another permitted poll. Never make a call early.
+        assert sum(call.args[0] == PORTAL for call in fetch.call_args_list) == 1
+        ci.project(interrupted, paths[2], out)
+        permitted = {"jobiba"} if fault == "missing_cache" else set()
+        with patch("indiaok.ci.get_json", side_effect=lambda url: live[Path(url).stem]):
+            assert run(paths[2], out, permitted_feeds=permitted)["jobs_shown"] == 2
+        with patch("scripts.check_deploy.fetch") as compare:
+            assert publication_reason(out, datetime.now(UTC), push=True)
+            compare.assert_not_called()
+        assert sum(call.args[0] == PORTAL for call in fetch.call_args_list) == 1 + len(permitted)
+
+
+def test_first_publication_with_no_history_or_public_site(tmp_path: Path) -> None:
+    with (
+        patch("indiaok.run.companies", return_value=[EMPLOYER, PORTAL]),
+        patch("indiaok.sources.fetch", return_value=[DIRECT]),
+        patch("indiaok.ci.get_json", side_effect=HTTPError("url", 404, "Missing", {}, None)),
+    ):
+        stats = run(tmp_path / "first.db", tmp_path, permitted_feeds=set())
+    assert not stats["recovery_failed"] and stats["jobs_shown"] == 1

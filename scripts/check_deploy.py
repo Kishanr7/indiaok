@@ -8,6 +8,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from indiaok.publication import check_build  # noqa: E402
 from indiaok.sources import LIVE_DATA, get_json  # noqa: E402
 
 
@@ -52,8 +53,20 @@ def deploy_reason(data: Path, now: datetime) -> str | None:
     return None
 
 
+def publication_reason(data: Path, now: datetime, *, push: bool) -> str | None:
+    check_build(data, now)
+    if push:
+        return "Deploying main without comparing live feeds."
+    return deploy_reason(data, now)
+
+
 if __name__ == "__main__":
-    reason = deploy_reason(Path("dist/data"), datetime.now(UTC))
+    try:
+        reason = publication_reason(
+            Path("dist/data"), datetime.now(UTC), push=os.getenv("GITHUB_EVENT_NAME") == "push"
+        )
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Publication blocked: {error}") from None
     if reason:
         print(reason)
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:

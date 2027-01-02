@@ -166,12 +166,7 @@ jobs:
             echo "Cloudflare Pages skipped. CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing."
             exit 0
           fi
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            echo "Deploying main without comparing live feeds."
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            python scripts/check_deploy.py
-          fi
+          python scripts/check_deploy.py
       - name: Deploy to Cloudflare Pages
         if: steps.pages.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
